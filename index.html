@@ -262,12 +262,29 @@ function flyTo(cx,cy){
   fly={t:0,p0:camera.position.clone(),t0:controls.target.clone(),p1:p.clone().add(dir.multiplyScalar(dist)),t1:p.clone()};
 }
 renderer.domElement.addEventListener('dblclick',e=>flyTo(e.clientX,e.clientY));
-let lastTap=0;
-renderer.domElement.addEventListener('pointerup',e=>{
+// ダブルタップは「1本指で、ほとんど動かさず、短く」2回トントンしたときだけ。
+// (ピンチで2本の指が離れたのをダブルタップと間違えないように)
+const touches=new Map();let gestureMulti=false,lastTap=null;
+renderer.domElement.addEventListener('pointerdown',e=>{
+  fly=null; // 指で触ったら、寄っている途中のアニメは止める
   if(e.pointerType!=='touch')return;
-  const now=performance.now();
-  if(now-lastTap<320){flyTo(e.clientX,e.clientY);lastTap=0}else lastTap=now;
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp,moved:false});
+  if(touches.size>1){gestureMulti=true;lastTap=null}
 });
+renderer.domElement.addEventListener('pointermove',e=>{
+  const t=touches.get(e.pointerId);if(t&&Math.hypot(e.clientX-t.x,e.clientY-t.y)>10)t.moved=true;
+});
+const tapEnd=e=>{
+  if(e.pointerType!=='touch')return;
+  const t=touches.get(e.pointerId);touches.delete(e.pointerId);
+  const multi=gestureMulti;if(!touches.size)gestureMulti=false;
+  if(e.type!=='pointerup'||!t||multi||t.moved||e.timeStamp-t.t>300){lastTap=null;return}
+  const now=e.timeStamp;
+  if(lastTap&&now-lastTap.t<350&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<40){flyTo(e.clientX,e.clientY);lastTap=null}
+  else lastTap={t:now,x:e.clientX,y:e.clientY};
+};
+renderer.domElement.addEventListener('pointerup',tapEnd);
+renderer.domElement.addEventListener('pointercancel',tapEnd);
 function stepFly(){
   if(!fly)return;
   fly.t=Math.min(1,fly.t+0.045);const k=1-Math.pow(1-fly.t,3);
