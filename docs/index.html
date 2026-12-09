@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>教室 3Dビュー</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta name="claude:search" content="写真モードでは好きな角度で止めて赤ペンで描き込み、床に引いた線を歩くルートとして試し歩きしたり、画像を保存したりできる。生徒用の机と椅子が36組並び、緑の黒板と教卓、黒板の上の掛け時計、天井のエアコンと蛍光灯がある教室を3Dで見回せるビューア。昼と黄昏の2モードを切り替えられ、黄昏では窓の外に夕焼けが広がりオレンジの西日が机に影を落とす。スチールパイプの脚、木目の天板、物入れ、フック付きの学校机と合板の椅子を、ドラッグで360度回転、ホイールやピンチでズームして観察できる。Blenderモデルのプレビュー、学校の教室、3Dルームビュー。">
+<style>
+/* VOICE: 静かで清潔、放課後の教室
+   IDEA: 建築模型を手に取ってくるくる回す感覚、机の並ぶ教室
+   PICTURE: 画面いっぱいの3D教室、窓から差す光と机の影
+   COLOUR and TYPE: 空色の背景、黒板グリーン#2f5d50をアクセント、Zen Kaku Gothic New
+   LAYOUT: 全画面キャンバス、左上に小さな名札、下に操作ボタン列 */
+:root{color-scheme:light dark;--bg:light-dark(#dfeaf3,#1b2530);--ink:light-dark(#1d2a26,#e9f0ec);--card:light-dark(rgba(255,255,255,.86),rgba(20,30,36,.84));--acc:#2f5d50;--acc2:light-dark(#2f5d50,#8fc7b4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%;outline:none}
+.tag{position:fixed;top:max(14px,env(safe-area-inset-top));left:14px;background:var(--card);backdrop-filter:blur(8px);border-radius:12px;padding:12px 16px;box-shadow:0 4px 18px rgba(0,0,0,.12);max-width:min(420px,calc(100vw - 28px))}
+.tag h1{margin:0;font-size:22px;line-height:1.1;font-weight:700}
+.tag p{margin:4px 0 0;font-size:13px;opacity:.8}
+.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:8px;background:var(--card);backdrop-filter:blur(8px);padding:8px;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.12);width:max-content;max-width:calc(100vw - 20px)}
+.bar button{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.seg{display:flex;gap:2px;padding:2px;border-radius:12px;background:rgba(47,93,80,.1);margin-inline-end:4px}
+#mDusk[aria-pressed=true]{background:#c4552c}
+.bar button:hover{background:rgba(47,93,80,.12)}
+.bar button[aria-pressed=true]{background:var(--acc);color:#fff}
+.bar button:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.hint{position:fixed;right:14px;top:max(14px,env(safe-area-inset-top));font-size:13px;background:var(--card);border-radius:10px;padding:8px 12px;opacity:.85;max-width:300px}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:15px;pointer-events:none}
+#load div{background:var(--card);padding:14px 20px;border-radius:12px}
+#uiTog{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:20;min-width:44px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.12);transition:opacity .2s}
+#uiTog:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+body.noui #uiTog{opacity:.35}body.noui #uiTog:hover,body.noui #uiTog:focus-visible{opacity:.9}
+body.noui .tag,body.noui .hint,body.noui .bar,body.noui .pbar,body.noui #pmsg{display:none}
+#ink{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;touch-action:none}
+body.pen #ink{pointer-events:auto;cursor:crosshair}
+body.photo .bar,body.photo .hint{display:none}
+.pbar{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:10;flex-wrap:wrap;justify-content:center;gap:6px;background:var(--card);backdrop-filter:blur(8px);padding:8px;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.12);width:max-content;max-width:calc(100vw - 90px)}
+body.photo .pbar{display:flex}
+.pbar button{min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.pbar button:hover{background:rgba(47,93,80,.12)}
+.pbar button[aria-pressed=true]{background:#d0241c;color:#fff}
+.pbar button:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.pbar button:disabled{opacity:.4;cursor:default}
+.pbar input{min-height:44px;font:inherit;font-size:16px;padding:0 10px;border-radius:10px;border:1px solid rgba(0,0,0,.2);background:transparent;color:var(--ink);width:min(320px,70vw)}
+#pmsg{display:none;position:fixed;left:50%;transform:translateX(-50%);top:max(14px,env(safe-area-inset-top));z-index:10;background:var(--card);padding:8px 14px;border-radius:10px;font-size:14px;max-width:min(560px,calc(100vw - 28px));text-align:center}
+body.photo #pmsg{display:block}
+#codeBox{display:none;position:fixed;inset:auto 14px 90px 14px;margin:auto;max-width:560px;z-index:12;background:var(--card);border-radius:12px;padding:12px;box-shadow:0 4px 18px rgba(0,0,0,.2)}
+#codeBox textarea{width:100%;height:110px;font:12px/1.4 ui-monospace,monospace;background:transparent;color:var(--ink);border:1px solid rgba(0,0,0,.2);border-radius:8px}
+#codeBox div{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+#codeBox button{min-height:40px;padding:0 12px;border:0;border-radius:10px;background:var(--acc);color:#fff;font:inherit;cursor:pointer}
+@media(max-width:600px){.hint{display:none}.tag h1{font-size:19px}.bar button{padding:0 10px;font-size:14px}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+</head>
+<body>
+<div id="stage"></div>
+<div id="load"><div id="loadText">教室を読み込み中…</div></div>
+<div class="tag"><h1>教室と机・椅子</h1><p>9.0m × 8.0m × 天井高 3.0m ・ 生徒用の机と椅子 36組</p><p>机 650×450mm 高さ700mm ・ 椅子 座面高420mm</p><p>黒板 3600×1200mm ・ 教卓 ・ 掛け時計 ・ 天井エアコン2台 ・ 蛍光灯12台 (消灯)</p><p id="modeNote">昼モード：やわらかい日差し</p></div>
+<div class="hint">ドラッグで回転 ・ ホイール/ピンチでズーム ・ 右ドラッグ/2本指で移動 ・ <b>見たい物をダブルクリック（ダブルタップ）でそこへ寄る</b> ・ WASD/矢印キーで歩く。ここはリアルタイム表示の簡易版で、写真品質の絵は Blender の Cycles レンダーで作ります。</div>
+<nav class="bar" aria-label="視点とモード">
+  <span class="seg" role="group" aria-label="時間帯"><button id="mDay" aria-pressed="true">昼</button><button id="mDusk" aria-pressed="false">黄昏</button></span>
+  <button id="vOut" aria-pressed="true">外から見る</button>
+  <button id="vIn" aria-pressed="false">中に入る</button>
+  <button id="vDesk" aria-pressed="false">机に寄る</button>
+  <button id="vFront" aria-pressed="false">黒板の前</button>
+  <button id="vClock" aria-pressed="false">時計</button>
+  <button id="vTeach" aria-pressed="false">教卓</button>
+  <button id="vTop" aria-pressed="false">真上から</button>
+  <button id="tAuto" aria-pressed="false">自動回転</button>
+  <button id="tCeil" aria-pressed="false">天井を常に表示</button>
+  <button id="tPhoto" aria-pressed="false">写真モード</button>
+</nav>
+<canvas id="ink" aria-hidden="true"></canvas>
+<div id="pmsg" role="status">写真モード：好きな角度にしてから「赤ペン」で描けます</div>
+<nav class="pbar" aria-label="写真モード">
+  <button id="pPen" aria-pressed="false">赤ペン</button>
+  <button id="pUndo">1つ戻す</button>
+  <button id="pClear">全部消す</button>
+  <button id="pSave">写真を保存</button>
+  <button id="pWalk" disabled>ルートを歩いてみる</button>
+  <input id="pNote" type="text" maxlength="200" placeholder="メモ（例：後ろの扉から黒板の前まで歩く）" aria-label="Claudeへのメモ">
+  <button id="pSend" disabled>Claudeに送る</button>
+  <button id="pExit">写真モードを終わる</button>
+</nav>
+<div id="codeBox" role="dialog" aria-label="ルートコード"><p style="margin:0 0 6px;font-size:14px">この欄の文字をコピーして、チャットで Claude に貼り付けてください。</p><textarea id="codeText" readonly></textarea><div><button id="codeCopy">コピー</button><button id="codeClose">閉じる</button></div></div>
+<button id="uiTog" aria-pressed="false" aria-label="バーを隠す">隠す</button>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+const $=id=>document.getElementById(id);
+const stage=$('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.AgXToneMapping??THREE.ACESFilmicToneMapping;   // Blender と同じ AgX
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFShadowMap;
+stage.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+const pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
+
+const camera=new THREE.PerspectiveCamera(45,1,0.01,200);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=0.08;
+
+// ---- 光 (Blender の太陽の向きをそのまま)
+const sun=new THREE.DirectionalLight(0xffffff,3);
+sun.castShadow=true;
+sun.shadow.mapSize.set(4096,4096);
+Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:10,far:50});
+sun.shadow.bias=-0.0005;sun.shadow.normalBias=0.03;sun.shadow.radius=2;
+scene.add(sun,sun.target);
+const hemi=new THREE.HemisphereLight(0xcfe3f5,0x6b5440,0.6);scene.add(hemi);
+// 天井の照明は消灯 (蛍光灯はモデルだけ)。部屋の明るさは窓の光と、壁や床からの照り返しの代わりの半球光で
+
+// 地面と窓の外の背景画 (南側の円筒)
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:0x55693d,roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-0.22;ground.receiveShadow=true;scene.add(ground);
+const R=22,ARC=140*Math.PI/180,BH=R*ARC/(2048/640);
+const bdGeo=new THREE.CylinderGeometry(R,R,BH,64,1,true,-ARC/2,ARC);
+const bdMat=new THREE.MeshBasicMaterial({side:THREE.BackSide,toneMapped:false});
+const backdrop=new THREE.Mesh(bdGeo,bdMat);backdrop.position.y=-1.5+BH/2;scene.add(backdrop);
+const texL=new THREE.TextureLoader();
+const bdTex={};
+for(const k of ['day','twilight']){
+  const t=texL.load(`backdrop_${k}.jpg`);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;t.repeat.x=-1;bdTex[k]=t;
+}
+
+const MODES={
+  day:{note:'昼モード：やわらかい日差し',bg:0xa9c8e8,toL:[0.305,0.6216,0.7215],sunC:0xfff4e8,sunI:3.2,hemiS:0xcfe3f5,hemiG:0x7a6450,hemiI:1.7,env:0.6,exp:1.15},
+  twilight:{note:'黄昏モード：低い西日が机の影を長くのばす',bg:0x3a2440,toL:[0.3581,0.1392,0.9233],sunC:0xff8a3d,sunI:5.5,hemiS:0xb86a6a,hemiG:0x2a1a22,hemiI:0.55,env:0.2,exp:1.1}
+};
+let mode='day';
+const hands={day:null,twilight:null};   // 時計の針: 昼 13:25 / 黄昏 17:05
+function setMode(m){
+  mode=m;const M=MODES[m];
+  scene.background=new THREE.Color(M.bg);
+  sun.color.set(M.sunC);sun.intensity=M.sunI;
+  sun.position.set(M.toL[0]*30,M.toL[1]*30,M.toL[2]*30);
+  hemi.color.set(M.hemiS);hemi.groundColor.set(M.hemiG);hemi.intensity=M.hemiI;
+  for(const k in hands)if(hands[k])hands[k].visible=(k===m);
+  scene.environmentIntensity=M.env;
+  scene.traverse(o=>{if(o.isMesh&&o.material&&'envMapIntensity'in o.material)o.material.envMapIntensity=M.env});
+  renderer.toneMappingExposure=M.exp;
+  bdMat.map=bdTex[m];bdMat.needsUpdate=true;
+  $('modeNote').textContent=M.note;
+  $('mDay').setAttribute('aria-pressed',m==='day');$('mDusk').setAttribute('aria-pressed',m==='twilight');
+}
+
+// ---- 壁グループ (カメラ側の壁を隠して中を見せる)
+const groups={south:[],north:[],east:[],west:[],ceil:[]};
+const NRM={south:[0,0,1],north:[0,0,-1],east:[1,0,0],west:[-1,0,0]};
+const HALF={south:4,north:4,east:4.5,west:4.5};
+function groupOf(n){
+  if(/^Ceiling/.test(n))return'ceil';
+  if(/^Blackboard|^Wall_Clock/.test(n))return'west';
+  if(/South|^Window/.test(n))return'south';
+  if(/North|^Doorway/.test(n))return'north';
+  if(/East/.test(n))return'east';
+  if(/West/.test(n))return'west';
+  return null;
+}
+let view='out',ceilAlways=false;
+function updateWalls(){
+  const p=camera.position;
+  const inside=Math.abs(p.x)<4.5&&Math.abs(p.z)<4&&p.y<3&&p.y>0;
+  for(const k of ['south','north','east','west']){
+    const n=NRM[k];const d=p.x*n[0]+p.z*n[2];
+    const hide=!inside&&d>HALF[k]+0.05;
+    for(const o of groups[k])o.visible=!hide;
+  }
+  const westHidden=groups.west.length&&!groups.west[0].visible;
+  for(const k in hands)if(hands[k])hands[k].visible=(k===mode)&&!westHidden;
+  const hideC=!ceilAlways&&!inside&&p.y>3.05;
+  for(const o of groups.ceil)o.visible=!hideC;
+}
+
+// ---- 視点
+const VIEWS={
+  out:{pos:[9.5,7.5,10.5],tgt:[0,0.9,0],min:2,max:30},
+  in:{pos:[4.0,1.3,3.3],tgt:[-0.8,0.8,0.2],min:0.3,max:4.2},
+  desk:{pos:[1.85,1.2,0.05],tgt:[1.0,0.62,-0.58],min:0.25,max:3},
+  front:{pos:[-1.2,1.5,-0.3],tgt:[-4.4,1.6,0],min:0.3,max:4.5},
+  clock:{pos:[-4.05,2.42,0.12],tgt:[-4.47,2.47,0],min:0.08,max:4},
+  teach:{pos:[-3.25,1.25,-0.05],tgt:[-3.62,0.92,-0.2],min:0.08,max:4},
+  top:{pos:[0,15,0.01],tgt:[0,0,0],min:3,max:30}
+};
+function setView(v){
+  view=v;const V=VIEWS[v];
+  camera.position.set(...V.pos);controls.target.set(...V.tgt);
+  controls.minDistance=Math.min(V.min,0.08);controls.maxDistance=V.max;controls.update();
+  for(const [id,k] of [['vOut','out'],['vIn','in'],['vDesk','desk'],['vFront','front'],['vClock','clock'],['vTeach','teach'],['vTop','top']])$(id).setAttribute('aria-pressed',k===v);
+}
+
+// ---- 読み込み
+const loader=new GLTFLoader();
+import('./classroom_glb.js').then(mod=>{
+  $('loadText').textContent='教室を組み立て中…';
+  const bin=Uint8Array.from(atob(mod.default),c=>c.charCodeAt(0));
+  loader.parse(bin.buffer,'',g=>{
+  const root=g.scene;
+  root.traverse(o=>{
+    if(!o.isMesh)return;
+    const name=(o.parent&&o.parent.name&&!o.name.startsWith(o.parent.name)?o.parent.name:'')||o.name;
+    const nm=o.name+' '+name;
+    const isGlass=/Glass/.test(nm);
+    o.castShadow=!isGlass;o.receiveShadow=!isGlass;
+    if(isGlass)o.material=new THREE.MeshStandardMaterial({color:0xdfeff5,transparent:true,opacity:0.12,roughness:0.05,metalness:0,depthWrite:false});
+    const grp=groupOf(o.name)||groupOf(name);
+    if(grp)groups[grp].push(o);
+    const ms=Array.isArray(o.material)?o.material:[o.material];
+    for(const m of ms){if(m.map)m.map.anisotropy=renderer.capabilities.getMaxAnisotropy();}
+  });
+  hands.day=root.getObjectByName('Clock_Hands_Normal');
+  hands.twilight=root.getObjectByName('Clock_Hands_Twilight');
+  scene.add(root);
+  setMode(mode);
+  $('load').remove();
+},err=>{$('loadText').textContent='読み込みに失敗しました。ページを再読み込みしてください。';console.error(err)});
+}).catch(err=>{$('loadText').textContent='読み込みに失敗しました。ページを再読み込みしてください。';console.error(err)});
+
+$('mDay').onclick=()=>setMode('day');
+$('mDusk').onclick=()=>setMode('twilight');
+$('vOut').onclick=()=>setView('out');
+$('vIn').onclick=()=>setView('in');
+$('vDesk').onclick=()=>setView('desk');
+$('vTop').onclick=()=>setView('top');
+$('vFront').onclick=()=>setView('front');
+$('vClock').onclick=()=>setView('clock');
+$('vTeach').onclick=()=>setView('teach');
+
+// ---- ダブルクリック / ダブルタップ: 当たった場所を回転の中心にして、そこへすっと寄る
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+let fly=null;
+function flyTo(cx,cy){
+  const r=renderer.domElement.getBoundingClientRect();
+  ndc.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);
+  ray.setFromCamera(ndc,camera);
+  const hits=ray.intersectObjects(scene.children,true).filter(h=>h.object.visible&&h.object!==backdrop&&h.object!==ground&&!/Glass/.test(h.object.name+(h.object.material&&h.object.material.name||'')));
+  if(!hits.length)return;
+  const p=hits[0].point;
+  const dir=camera.position.clone().sub(p).normalize();
+  const dist=Math.max(0.25,Math.min(0.6,hits[0].distance*0.5));
+  controls.minDistance=0.08;controls.maxDistance=Math.max(controls.maxDistance,4);
+  fly={t:0,p0:camera.position.clone(),t0:controls.target.clone(),p1:p.clone().add(dir.multiplyScalar(dist)),t1:p.clone()};
+}
+renderer.domElement.addEventListener('dblclick',e=>flyTo(e.clientX,e.clientY));
+let lastTap=0;
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(e.pointerType!=='touch')return;
+  const now=performance.now();
+  if(now-lastTap<320){flyTo(e.clientX,e.clientY);lastTap=0}else lastTap=now;
+});
+function stepFly(){
+  if(!fly)return;
+  fly.t=Math.min(1,fly.t+0.045);const k=1-Math.pow(1-fly.t,3);
+  camera.position.lerpVectors(fly.p0,fly.p1,k);controls.target.lerpVectors(fly.t0,fly.t1,k);
+  if(fly.t>=1)fly=null;
+}
+
+// ---- WASD / 矢印キーで歩く (Q/E で上下)
+const keys=new Set();
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.target.tagName!=='BUTTON'||!/^(Space|Enter)$/.test(e.code))keys.add(e.code)});
+addEventListener('keyup',e=>keys.delete(e.code));
+addEventListener('blur',()=>keys.clear());
+function stepWalk(){
+  if(!keys.size)return;
+  const f=new THREE.Vector3();camera.getWorldDirection(f);f.y=0;if(f.lengthSq()<1e-6)return;f.normalize();
+  const rt=new THREE.Vector3(-f.z,0,f.x);const v=new THREE.Vector3();
+  const sp=keys.has('ShiftLeft')||keys.has('ShiftRight')?0.06:0.025;
+  if(keys.has('KeyW')||keys.has('ArrowUp'))v.add(f);
+  if(keys.has('KeyS')||keys.has('ArrowDown'))v.sub(f);
+  if(keys.has('KeyD')||keys.has('ArrowRight'))v.add(rt);
+  if(keys.has('KeyA')||keys.has('ArrowLeft'))v.sub(rt);
+  if(keys.has('KeyE'))v.y+=1;if(keys.has('KeyQ'))v.y-=1;
+  if(!v.lengthSq())return;
+  v.normalize().multiplyScalar(sp);camera.position.add(v);controls.target.add(v);fly=null;
+}
+$('tAuto').onclick=e=>{controls.autoRotate=!controls.autoRotate;e.currentTarget.setAttribute('aria-pressed',controls.autoRotate)};
+$('tCeil').onclick=e=>{ceilAlways=!ceilAlways;e.currentTarget.setAttribute('aria-pressed',ceilAlways)};
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)controls.autoRotateSpeed=0.5;
+
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+setMode('day');setView('out');
+
+const cuse=n=>{try{return window.claude&&window.claude.use?Promise.resolve(window.claude.use(n)):Promise.resolve(null)}catch{return Promise.resolve(null)}};
+// ==== バーを隠す / 表示 ====
+$('uiTog').onclick=()=>{const h=document.body.classList.toggle('noui');const b=$('uiTog');b.textContent=h?'表示':'隠す';b.setAttribute('aria-label',h?'バーを表示':'バーを隠す');b.setAttribute('aria-pressed',h)};
+
+// ==== 写真モード + 赤ペン + ルート ====
+const ink=$('ink'),ictx=ink.getContext('2d');
+let photo=false,pen=false,strokes=[],cur=null,camKey='';
+const msg=t=>{$('pmsg').textContent=t};
+function sizeInk(){const d=Math.min(devicePixelRatio,2);ink.width=innerWidth*d;ink.height=innerHeight*d;redrawInk()}
+addEventListener('resize',sizeInk);
+function redrawInk(){
+  const d=ink.width/innerWidth;ictx.clearRect(0,0,ink.width,ink.height);
+  ictx.lineCap=ictx.lineJoin='round';ictx.strokeStyle='#e0201b';ictx.lineWidth=4*d;
+  for(const s of strokes.concat(cur?[cur]:[])){if(s.pts.length<1)continue;ictx.beginPath();s.pts.forEach(([x,y],i)=>i?ictx.lineTo(x*d,y*d):ictx.moveTo(x*d,y*d));if(s.pts.length===1)ictx.lineTo(s.pts[0][0]*d+0.1,s.pts[0][1]*d);ictx.stroke()}
+}
+// 画面の点 -> 床の上の位置 (最初に当たった物の真下)。部屋の外は null
+const fray=new THREE.Raycaster(),fn=new THREE.Vector2(),floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+function floorAt(cx,cy){
+  fn.set(cx/innerWidth*2-1,-cy/innerHeight*2+1);fray.setFromCamera(fn,camera);
+  let p=null;
+  const hits=fray.intersectObjects(scene.children,true).filter(h=>h.object.visible&&h.object!==backdrop&&h.object!==ground&&!routeObjs.includes(h.object)&&!/Glass|Ceiling/.test(h.object.name+' '+(h.object.parent&&h.object.parent.name)));
+  if(hits.length)p=hits[0].point.clone();else{p=new THREE.Vector3();if(!fray.ray.intersectPlane(floorPlane,p))return null}
+  if(Math.abs(p.x)>4.45||Math.abs(p.z)>3.95)return null;
+  return[p.x,p.z];
+}
+// ルート = 床に当たった点が一番多い線
+let route=[];
+function buildRoute(){
+  let best=[];
+  for(const s of strokes){const f=s.floor.filter(Boolean);if(f.length>best.length)best=f}
+  const out=[];
+  for(const q of best){const l=out[out.length-1];if(!l||Math.hypot(q[0]-l[0],q[1]-l[1])>=0.05)out.push(q)}
+  route=out.length>=2&&pathLen(out)>=0.5?out:[];
+  $('pWalk').disabled=!route.length;$('pSend').disabled=!route.length;
+  drawRoute3D();
+}
+const pathLen=a=>a.reduce((s,q,i)=>i?s+Math.hypot(q[0]-a[i-1][0],q[1]-a[i-1][1]):0,0);
+const routeObjs=[];
+function drawRoute3D(){
+  for(const o of routeObjs.splice(0)){scene.remove(o);o.geometry.dispose()}
+  if(!route.length)return;
+  const pts=route.map(([x,z])=>new THREE.Vector3(x,0.012,z));
+  const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(8,route.length*2),0.02,6),new THREE.MeshBasicMaterial({color:0xe0201b}));
+  const mk=(c,p)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.02,24),new THREE.MeshBasicMaterial({color:c}));m.position.copy(p);return m};
+  routeObjs.push(tube,mk(0x1aa35a,pts[0]),mk(0xe0201b,pts[pts.length-1]));
+  for(const o of routeObjs)scene.add(o);
+}
+function camSig(){const p=camera.position,t=controls.target;return[p.x,p.y,p.z,t.x,t.y,t.z].map(v=>v.toFixed(3)).join()}
+function setPhoto(on){
+  photo=on;document.body.classList.toggle('photo',on);$('tPhoto').setAttribute('aria-pressed',on);
+  if(!on){setPen(false);strokes=[];cur=null;redrawInk();walk=null;$('codeBox').style.display='none'}
+  else{controls.autoRotate=false;$('tAuto').setAttribute('aria-pressed',false);sizeInk();msg('写真モード：好きな角度にしてから「赤ペン」で描けます。床の上に線を引くと、それが歩くルートになります')}
+}
+function setPen(on){
+  pen=on;document.body.classList.toggle('pen',on);$('pPen').setAttribute('aria-pressed',on);controls.enabled=!on;
+  if(on){camKey=camSig();msg('赤ペン：画面をなぞって描けます。床の上をなぞると歩くルート（緑＝スタート、赤＝ゴール）になります')}
+  else{camKey=camSig();msg('角度を変えられます。向きを変えると画面の赤ペンは消えますが、床のルートは残ります')}
+}
+ink.addEventListener('pointerdown',e=>{if(!pen)return;ink.setPointerCapture(e.pointerId);cur={pts:[[e.clientX,e.clientY]],floor:[floorAt(e.clientX,e.clientY)]};redrawInk()});
+ink.addEventListener('pointermove',e=>{if(!cur)return;const l=cur.pts[cur.pts.length-1];if(Math.hypot(e.clientX-l[0],e.clientY-l[1])<3)return;cur.pts.push([e.clientX,e.clientY]);cur.floor.push(floorAt(e.clientX,e.clientY));redrawInk()});
+const endStroke=()=>{if(!cur)return;strokes.push(cur);cur=null;redrawInk();buildRoute()};
+ink.addEventListener('pointerup',endStroke);ink.addEventListener('pointercancel',endStroke);
+$('tPhoto').onclick=()=>setPhoto(!photo);
+$('pExit').onclick=()=>setPhoto(false);
+$('pPen').onclick=()=>setPen(!pen);
+$('pUndo').onclick=()=>{strokes.pop();redrawInk();buildRoute()};
+$('pClear').onclick=()=>{strokes=[];route=[];redrawInk();buildRoute()};
+addEventListener('keydown',e=>{if(photo&&(e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('pUndo').click()}});
+
+// 画面 (3D + 赤ペン) を1枚の画像に
+function snapshot(maxW){
+  renderer.render(scene,camera);
+  const src=renderer.domElement,w=maxW?Math.min(maxW,src.width):src.width,h=Math.round(src.height*w/src.width);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+  g.drawImage(src,0,0,w,h);g.drawImage(ink,0,0,w,h);return c;
+}
+function stamp(){const d=new Date(),z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`}
+let downloads=null;
+cuse('downloads').then(d=>{downloads=d}).catch(()=>{});
+$('pSave').onclick=async()=>{
+  const blob=await new Promise(r=>snapshot().toBlob(r,'image/png'));
+  if(!downloads){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`教室_写真_${stamp()}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg('写真を保存しました');return}
+  try{await downloads.save({filename:`教室_写真_${stamp()}.png`,data:blob});msg('写真を保存しました')}
+  catch(err){msg(err&&err.code==='declined'?'保存をやめました':'保存できませんでした（'+(err&&err.code||'エラー')+'）')}
+};
+
+// ルートを歩いてみる (目の高さ 1.5m, 秒速 1.1m)
+let walk=null;
+$('pWalk').onclick=()=>{
+  if(!route.length)return;
+  if(walk){walk=null;$('pWalk').textContent='ルートを歩いてみる';return}
+  setPen(false);strokes=[];redrawInk();
+  walk={s:0,L:pathLen(route),back:{p:camera.position.clone(),t:controls.target.clone()},look:null};
+  $('pWalk').textContent='歩くのを止める';msg('ルートを歩いています（目の高さ1.5m）');
+};
+function routeAt(s){
+  let acc=0;
+  for(let i=1;i<route.length;i++){const a=route[i-1],b=route[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(acc+l>=s){const k=l?(s-acc)/l:0;return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]}acc+=l}
+  return route[route.length-1];
+}
+function stepWalkRoute(dt){
+  if(!walk)return;
+  walk.s=Math.min(walk.L,walk.s+1.1*dt);
+  const p=routeAt(walk.s),q=routeAt(Math.min(walk.L,walk.s+0.8)),q0=routeAt(Math.max(0,walk.s-0.8));
+  let dx=q[0]-q0[0],dz=q[1]-q0[1];const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;
+  const look=new THREE.Vector3(dx,0,dz);walk.look=walk.look?walk.look.lerp(look,0.08).normalize():look;
+  camera.position.set(p[0],1.5,p[1]);
+  controls.target.set(p[0]+walk.look.x*0.6,1.5-0.08,p[1]+walk.look.z*0.6);
+  if(walk.s>=walk.L){walk=null;$('pWalk').textContent='ルートを歩いてみる';msg('ゴールに着きました。もう一度歩くか、「Claudeに送る」で動画をお願いできます')}
+}
+
+// Claude に送る (db に保存。使えないときはコピー用のコードを出す)
+function routeRecord(){
+  const r3=v=>Math.round(v*1000)/1000;
+  return{kind:'walk-route',v:1,created:new Date().toLocaleString('ja-JP'),mode,
+    note:$('pNote').value.trim().slice(0,200),
+    // Blender 座標 (X, Y) = (three.x, -three.z), 床の上 m
+    route:route.map(([x,z])=>[r3(x),r3(-z)]),length_m:r3(pathLen(route)),
+    camera:{pos:[camera.position.x,-camera.position.z,camera.position.y].map(r3),target:[controls.target.x,-controls.target.z,controls.target.y].map(r3),fov:camera.fov}};
+}
+let db=null;cuse('db').then(d=>{db=d}).catch(()=>{});
+$('pSend').onclick=async()=>{
+  if(!route.length)return;
+  const rec=routeRecord();
+  rec.image=snapshot(720).toDataURL('image/jpeg',0.72);
+  if(db){
+    try{
+      const id=stamp()+'-'+Math.random().toString(36).slice(2,6);
+      await db.doc('routes/'+id).set(rec);
+      msg('Claude に送りました（ルート '+rec.length_m+'m）。チャットで「ルート送ったよ」と声をかけてね');return;
+    }catch(err){console.warn(err)}
+  }
+  const r2={...rec};delete r2.image;
+  $('codeText').value='教室ルート:'+JSON.stringify(r2);$('codeBox').style.display='block';
+  msg('送れなかったので、コードを表示しました。コピーしてチャットに貼ってね');
+};
+$('codeCopy').onclick=async()=>{const t=$('codeText');t.select();try{await navigator.clipboard.writeText(t.value);msg('コピーしました')}catch{msg('選択してあるので、そのままコピーしてください')}};
+$('codeClose').onclick=()=>{$('codeBox').style.display='none'};
+let lastT=performance.now();
+renderer.setAnimationLoop(()=>{const now=performance.now(),dt=Math.min(0.1,(now-lastT)/1000);lastT=now;stepFly();stepWalk();stepWalkRoute(dt);
+  if(photo&&!pen&&strokes.length&&camSig()!==camKey){strokes=[];redrawInk()}
+  // 寄るほど near を小さく (近くでも欠けず、遠くでもちらつかない)
+  const d=camera.position.distanceTo(controls.target);const nr=Math.min(0.05,Math.max(0.004,d*0.04));
+  if(Math.abs(camera.near-nr)>1e-4){camera.near=nr;camera.updateProjectionMatrix()}
+  controls.update();updateWalls();renderer.render(scene,camera)});
+}
+</script>
+</body>
+</html>
