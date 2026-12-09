@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>教室 3Dビュー</title>
 <link rel="artifact-thumbnail" href="thumb.jpg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f5d50">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="claude:search" content="写真モードでは好きな角度で止めて赤ペンで描き込み、床に引いた線を歩くルートとして試し歩きしたり、画像を保存したりできる。生徒用の机と椅子が36組並び、緑の黒板と教卓、黒板の上の掛け時計、天井のエアコンと蛍光灯がある教室を3Dで見回せるビューア。昼と黄昏の2モードを切り替えられ、黄昏では窓の外に夕焼けが広がりオレンジの西日が机に影を落とす。スチールパイプの脚、木目の天板、物入れ、フック付きの学校机と合板の椅子を、ドラッグで360度回転、ホイールやピンチでズームして観察できる。Blenderモデルのプレビュー、学校の教室、3Dルームビュー。">
 <style>
 /* VOICE: 静かで清潔、放課後の教室
@@ -442,5 +448,6 @@ renderer.setAnimationLoop(()=>{const now=performance.now(),dt=Math.min(0.1,(now-
   controls.update();updateWalls();renderer.render(scene,camera)});
 }
 </script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>

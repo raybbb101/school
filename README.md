@@ -7,12 +7,14 @@ Blender で作った「学校」シリーズの3Dモデルです。
 
 👉 **https://raybbb101.github.io/school/**
 
-![教室](docs/thumb.jpg)
+![教室](thumb.jpg)
+
+Chrome で開くと、アドレスバーの「インストール」アイコン（またはメニュー →「キャスト、保存、共有」→「ページをアプリとしてインストール」）からアプリとして入れられます。
 
 ## フォルダ
 | フォルダ | 中身 |
 |---|---|
-| `docs/` | Webビューア（GitHub Pages で公開） |
+| `index.html` ほか直下 | Webビューア（GitHub Pages で公開、Chromeでインストール可） |
 | `classroom/` | 教室：Blender スクリプト、.blend、.glb、レンダリング画像 |
 | `desk_chair/` | 机と椅子：Blender スクリプト、.blend、.glb、レンダリング画像 |
 | `front_and_ceiling/` | 黒板・時計・教卓・エアコン・蛍光灯のスクリプト |
