@@ -32,6 +32,20 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Kaku Goth
 .bar button{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
 .seg{display:flex;gap:2px;padding:2px;border-radius:12px;background:rgba(47,93,80,.1);margin-inline-end:4px}
 #mDusk[aria-pressed=true]{background:#c4552c}
+#mHorror[aria-pressed=true]{background:#3b1014}
+#mBlue[aria-pressed=true]{background:#2f8fbf}
+.lbar{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 76px);z-index:9;background:var(--card);backdrop-filter:blur(8px);padding:10px 12px;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.14);width:max-content;max-width:calc(100vw - 20px)}
+body.lights .lbar{display:block}
+.lbar h2{margin:0 0 6px;font-size:14px;font-weight:700}
+.lbar .lrow{display:flex;align-items:center;gap:6px;margin-top:4px}
+.lbar .lrow span{width:2.2em;font-size:13px;opacity:.75;text-align:center}
+.lbar button{min-width:44px;min-height:40px;padding:0 10px;border:0;border-radius:10px;background:rgba(47,93,80,.1);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.lbar button[aria-pressed=true]{background:#f3c64a;color:#2a2205}
+.lbar button:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+#lbAll{width:100%;margin-bottom:4px}
+.lbar .lcols{display:flex;justify-content:space-between;font-size:12px;opacity:.65;margin:4px 0 0 2.6em}
+body.noui .lbar,body.photo .lbar{display:none}
+
 .bar button:hover{background:rgba(47,93,80,.12)}
 .bar button[aria-pressed=true]{background:var(--acc);color:#fff}
 .bar button:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
@@ -66,10 +80,10 @@ body.photo #pmsg{display:block}
 <body>
 <div id="stage"></div>
 <div id="load"><div id="loadText">教室を読み込み中…</div></div>
-<div class="tag"><h1>教室と机・椅子</h1><p>9.0m × 8.0m × 天井高 3.0m ・ 生徒用の机と椅子 36組</p><p>机 650×450mm 高さ700mm ・ 椅子 座面高420mm</p><p>黒板 3600×1200mm ・ 教卓 ・ 掛け時計 ・ 天井エアコン2台 ・ 蛍光灯12台 (消灯)</p><p id="modeNote">昼モード：やわらかい日差し</p></div>
-<div class="hint">ドラッグで回転 ・ ホイール/ピンチでズーム ・ 右ドラッグ/2本指で移動 ・ <b>見たい物をダブルクリック（ダブルタップ）でそこへ寄る</b> ・ WASD/矢印キーで歩く。ここはリアルタイム表示の簡易版で、写真品質の絵は Blender の Cycles レンダーで作ります。</div>
+<div class="tag"><h1>教室と机・椅子</h1><p>9.0m × 8.0m × 天井高 3.0m ・ 生徒用の机と椅子 36組</p><p>机 650×450mm 高さ700mm ・ 椅子 座面高420mm</p><p>黒板 3600×1200mm ・ 教卓 ・ 掛け時計 ・ 天井エアコン2台 ・ 蛍光灯12台（入口横のスイッチで点灯）</p><p id="modeNote">昼モード：やわらかい日差し</p></div>
+<div class="hint">ドラッグで回転 ・ ホイール/ピンチでズーム ・ 右ドラッグ/2本指で移動 ・ <b>見たい物をダブルクリック（ダブルタップ）でそこへ寄る</b> ・ WASD/矢印キーで歩く ・ <b>入口の横の照明スイッチは近づいてクリックで押せます</b>。ここはリアルタイム表示の簡易版で、写真品質の絵は Blender の Cycles レンダーで作ります。</div>
 <nav class="bar" aria-label="視点とモード">
-  <span class="seg" role="group" aria-label="時間帯"><button id="mDay" aria-pressed="true">昼</button><button id="mDusk" aria-pressed="false">黄昏</button></span>
+  <span class="seg" role="group" aria-label="時間帯"><button id="mDay" aria-pressed="true">昼</button><button id="mDusk" aria-pressed="false">黄昏</button><button id="mHorror" aria-pressed="false">ホラー</button><button id="mBlue" aria-pressed="false">水色</button></span>
   <button id="vOut" aria-pressed="true">外から見る</button>
   <button id="vIn" aria-pressed="false">中に入る</button>
   <button id="vDesk" aria-pressed="false">机に寄る</button>
@@ -77,10 +91,17 @@ body.photo #pmsg{display:block}
   <button id="vClock" aria-pressed="false">時計</button>
   <button id="vTeach" aria-pressed="false">教卓</button>
   <button id="vTop" aria-pressed="false">真上から</button>
+  <button id="vSwitch" aria-pressed="false">スイッチ</button>
+  <button id="tLights" aria-pressed="false">照明</button>
   <button id="tAuto" aria-pressed="false">自動回転</button>
   <button id="tCeil" aria-pressed="false">天井を常に表示</button>
   <button id="tPhoto" aria-pressed="false">写真モード</button>
 </nav>
+<div class="lbar" id="lbar" role="group" aria-label="照明のスイッチ"><h2>照明（蛍光灯 12台）</h2><button id="lbAll" aria-pressed="false">全部オンにする</button>
+<div class="lrow"><span>前</span><button id="lb1">1</button><button id="lb2">2</button><button id="lb3">3</button><button id="lb4">4</button></div>
+<div class="lrow"><span>中</span><button id="lb5">5</button><button id="lb6">6</button><button id="lb7">7</button><button id="lb8">8</button></div>
+<div class="lrow"><span>後</span><button id="lb9">9</button><button id="lb10">10</button><button id="lb11">11</button><button id="lb12">12</button></div>
+<div class="lcols"><span>窓側</span><span>廊下側</span></div></div>
 <canvas id="ink" aria-hidden="true"></canvas>
 <div id="pmsg" role="status">写真モード：好きな角度にしてから「赤ペン」で描けます</div>
 <nav class="pbar" aria-label="写真モード">
@@ -130,38 +151,49 @@ scene.add(sun,sun.target);
 const hemi=new THREE.HemisphereLight(0xcfe3f5,0x6b5440,0.6);scene.add(hemi);
 // 天井の照明は消灯 (蛍光灯はモデルだけ)。部屋の明るさは窓の光と、壁や床からの照り返しの代わりの半球光で
 
-// 地面と窓の外の背景画 (南側の円筒)
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:0x55693d,roughness:1}));
-ground.rotation.x=-Math.PI/2;ground.position.y=-0.22;ground.receiveShadow=true;scene.add(ground);
-const R=22,ARC=140*Math.PI/180,BH=R*ARC/(2048/640);
-const bdGeo=new THREE.CylinderGeometry(R,R,BH,64,1,true,-ARC/2,ARC);
-const bdMat=new THREE.MeshBasicMaterial({side:THREE.BackSide,toneMapped:false});
-const backdrop=new THREE.Mesh(bdGeo,bdMat);backdrop.position.y=-1.5+BH/2;scene.add(backdrop);
-const texL=new THREE.TextureLoader();
-const bdTex={};
-for(const k of ['day','twilight']){
-  const t=texL.load(`backdrop_${k}.jpg`);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;t.repeat.x=-1;bdTex[k]=t;
-}
+// 窓の外の景色は無し (2026-12 のご希望で削除)。窓の外は空の色だけ
+const ground={},backdrop={};
 
+// ---- 4つの雰囲気。sunDir = 光の進む向き (Blender の太陽と同じ、three の座標), tint = 材質の色に掛ける色
 const MODES={
-  day:{note:'昼モード：やわらかい日差し',bg:0xa9c8e8,toL:[0.305,0.6216,0.7215],sunC:0xfff4e8,sunI:3.2,hemiS:0xcfe3f5,hemiG:0x7a6450,hemiI:1.7,env:0.6,exp:1.15},
-  twilight:{note:'黄昏モード：低い西日が机の影を長くのばす',bg:0x3a2440,toL:[0.3581,0.1392,0.9233],sunC:0xff8a3d,sunI:5.5,hemiS:0xb86a6a,hemiG:0x2a1a22,hemiI:0.55,env:0.2,exp:1.1}
+  day:{note:'昼モード：白っぽい日差しと、ほんのり霞む空気',bg:0xb9d3ea,sunDir:[0.28,-0.53,-0.80],sunC:0xfff1dc,sunI:3.6,hemiS:0xd6e6f5,hemiG:0x7a6450,hemiI:1.5,env:0.55,exp:1.1,
+       fog:[0xe9e5dc,0.022],shaft:[0xfff0d8,1.2],dust:[0xfff6e6,0.55],hands:'day',tube:0xfff6ea},
+  twilight:{note:'黄昏モード：低い西日がオレンジの光の筋になって奥まで届く',bg:0x6a3a40,sunDir:[0.30,-0.25,-0.92],sunC:0xff8a3d,sunI:5.5,hemiS:0xb86a6a,hemiG:0x2a1a22,hemiI:0.55,env:0.2,exp:1.1,
+       fog:[0xc98a5e,0.03],shaft:[0xffa055,1.6],dust:[0xffc890,0.6],hands:'twilight',tube:0xfff1e0},
+  horror:{note:'ホラーモード：夜の教室。点いている蛍光灯は1本だけ…',bg:0x04060a,sunDir:[0.30,-0.48,-0.82],sunC:0x8ea6ff,sunI:0.35,hemiS:0x4a5a52,hemiG:0x0b0c0a,hemiI:0.22,env:0.04,exp:1.0,
+       fog:[0x18201c,0.075],shaft:[0x9fb4ff,0.35],dust:[0xc8d8d0,0.25],hands:'twilight',tube:0xb8ffdc,desat:0.55,
+       tint:{Wall_Plaster:[0.55,0.58,0.50],Ceiling_Board:[0.55,0.53,0.45],Classroom_Floor:[0.42,0.40,0.38],Baseboard:[0.35,0.35,0.33],
+             DeskTop_Laminate:[0.50,0.47,0.42],Chair_Plywood_Lacquer:[0.50,0.47,0.42],TeacherDesk_Wood:[0.50,0.47,0.42],DeskTop_EdgeResin:[0.5,0.48,0.44],Chair_Plywood_Edge:[0.5,0.48,0.44],
+             Steel_SilverPaint:[0.50,0.45,0.40],Steel_BoxPaint:[0.50,0.45,0.40],Blackboard_Green:[0.6,0.62,0.6]},grime:1},
+  blue:{note:'水色モード：水色の壁と、窓から差し込む光の筋、漂うホコリ',bg:0x9fd4f2,sunDir:[0.30,-0.52,-0.80],sunC:0xeef8ff,sunI:4.2,hemiS:0xc4ecff,hemiG:0x5f8aa0,hemiI:1.5,env:0.5,exp:1.1,
+       fog:[0xbfe5f6,0.03],shaft:[0xdff5ff,1.6],dust:[0xeefaff,0.75],hands:'day',tube:0xf2fbff,desat:0.85,
+       tint:{Wall_Plaster:[0.50,0.88,1.02],Ceiling_Board:[0.92,0.99,1.03],Baseboard:[0.55,0.78,0.90],Classroom_Floor:[0.80,0.95,1.05],
+             DeskTop_Laminate:[0.85,1.02,1.12],Chair_Plywood_Lacquer:[0.85,1.02,1.12],TeacherDesk_Wood:[0.80,0.98,1.10],DeskTop_EdgeResin:[0.6,0.86,1.0],Chair_Plywood_Edge:[0.6,0.86,1.0],
+             Steel_SilverPaint:[0.95,1.05,1.12],Steel_BoxPaint:[0.95,1.05,1.12],Blackboard_Green:[0.55,0.85,0.95],TeacherDesk_Plinth:[0.6,0.85,1.0]}}
 };
 let mode='day';
 const hands={day:null,twilight:null};   // 時計の針: 昼 13:25 / 黄昏 17:05
+const baseColor=new Map();             // 材質の元の色 (雰囲気ごとの色を掛ける前)
+const grimeU={value:0};                // 壁と天井の汚れ (ホラーだけ 1)
+const desatU={value:0};                // 木目の色を抜く量 (水色・ホラー)
+const fx={};                           // 光の筋・ホコリ・ホラーの小物など
 function setMode(m){
   mode=m;const M=MODES[m];
   scene.background=new THREE.Color(M.bg);
+  scene.fog=new THREE.FogExp2(M.fog[0],M.fog[1]);
   sun.color.set(M.sunC);sun.intensity=M.sunI;
-  sun.position.set(M.toL[0]*30,M.toL[1]*30,M.toL[2]*30);
+  sun.position.set(-M.sunDir[0]*30,-M.sunDir[1]*30,-M.sunDir[2]*30);
   hemi.color.set(M.hemiS);hemi.groundColor.set(M.hemiG);hemi.intensity=M.hemiI;
-  for(const k in hands)if(hands[k])hands[k].visible=(k===m);
+  for(const k in hands)if(hands[k])hands[k].visible=(k===M.hands);
   scene.environmentIntensity=M.env;
   scene.traverse(o=>{if(o.isMesh&&o.material&&'envMapIntensity'in o.material)o.material.envMapIntensity=M.env});
   renderer.toneMappingExposure=M.exp;
-  bdMat.map=bdTex[m];bdMat.needsUpdate=true;
+  for(const [mat,c] of baseColor){const t=(M.tint||{})[mat.name];mat.color.copy(c);if(t)mat.color.multiply(new THREE.Color(...t))}
+  grimeU.value=M.grime||0;desatU.value=M.desat||0;
+  if(fx.ready)moodFx(M);
   $('modeNote').textContent=M.note;
-  $('mDay').setAttribute('aria-pressed',m==='day');$('mDusk').setAttribute('aria-pressed',m==='twilight');
+  for(const [id,k] of [['mDay','day'],['mDusk','twilight'],['mHorror','horror'],['mBlue','blue']])$(id).setAttribute('aria-pressed',m===k);
+  document.body.dataset.mode=m;
 }
 
 // ---- 壁グループ (カメラ側の壁を隠して中を見せる)
@@ -187,7 +219,8 @@ function updateWalls(){
     for(const o of groups[k])o.visible=!hide;
   }
   const westHidden=groups.west.length&&!groups.west[0].visible;
-  for(const k in hands)if(hands[k])hands[k].visible=(k===mode)&&!westHidden;
+  if(fx.scrawl)fx.scrawl.visible=mode==='horror'&&!westHidden;
+  for(const k in hands)if(hands[k])hands[k].visible=(k===MODES[mode].hands)&&!westHidden;
   const hideC=!ceilAlways&&!inside&&p.y>3.05;
   for(const o of groups.ceil)o.visible=!hideC;
 }
@@ -200,13 +233,232 @@ const VIEWS={
   front:{pos:[-1.2,1.5,-0.3],tgt:[-4.4,1.6,0],min:0.3,max:4.5},
   clock:{pos:[-4.05,2.42,0.12],tgt:[-4.47,2.47,0],min:0.08,max:4},
   teach:{pos:[-3.25,1.25,-0.05],tgt:[-3.62,0.92,-0.2],min:0.08,max:4},
-  top:{pos:[0,15,0.01],tgt:[0,0,0],min:3,max:30}
+  top:{pos:[0,15,0.01],tgt:[0,0,0],min:3,max:30},
+  switch:{pos:[-3.75,1.42,-3.05],tgt:[-4.10,1.30,-4.0],min:0.08,max:4}
 };
 function setView(v){
   view=v;const V=VIEWS[v];
   camera.position.set(...V.pos);controls.target.set(...V.tgt);
   controls.minDistance=Math.min(V.min,0.08);controls.maxDistance=V.max;controls.update();
-  for(const [id,k] of [['vOut','out'],['vIn','in'],['vDesk','desk'],['vFront','front'],['vClock','clock'],['vTeach','teach'],['vTop','top']])$(id).setAttribute('aria-pressed',k===v);
+  for(const [id,k] of [['vOut','out'],['vIn','in'],['vDesk','desk'],['vFront','front'],['vClock','clock'],['vTeach','teach'],['vTop','top'],['vSwitch','switch']])$(id).setAttribute('aria-pressed',k===v);
+}
+
+// ==== 雰囲気の演出 (光の筋・ホコリ・汚れ・ホラーの小物) と 照明スイッチ ====
+// 座標: Blender (x, y, z) → three (x, z, -y)。窓は南の壁 (three の z=+4.0)、出入口は北 (z=-4.0)
+const WIN_X=[-3.21,-1.07,1.07,3.21],WIN_W=1.62,WIN_Y0=0.92,WIN_Y1=2.58,WIN_Z=4.0;
+function makeShafts(){
+  const mat=new THREE.ShaderMaterial({
+    uniforms:{uColor:{value:new THREE.Color()},uOpacity:{value:0.2},uTime:{value:0}},
+    vertexShader:`attribute float aT;varying float vT;varying vec3 vN;varying vec3 vV;varying vec3 vW;
+      void main(){vT=aT;vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader:`uniform vec3 uColor;uniform float uOpacity;uniform float uTime;varying float vT;varying vec3 vN;varying vec3 vV;varying vec3 vW;
+      void main(){float edge=pow(abs(dot(normalize(vN),normalize(vV))),1.6);
+        float fade=(1.0-vT)*(1.0-vT)*smoothstep(0.0,0.08,vT+0.02);
+        float n=0.82+0.18*sin(vW.x*3.1+vW.y*2.3+uTime*0.35)*sin(vW.z*2.7-uTime*0.27);
+        gl_FragColor=vec4(uColor*uOpacity*edge*fade*n,1.0);}`,
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false});
+  const grp=new THREE.Group();grp.userData.fx=1;
+  grp.userData.mat=mat;
+  grp.userData.build=(d)=>{
+    for(const c of [...grp.children]){grp.remove(c);c.geometry.dispose()}
+    const D=new THREE.Vector3(...d).normalize();
+    for(const cx of WIN_X){
+      const near=[[cx-WIN_W/2,WIN_Y0],[cx+WIN_W/2,WIN_Y0],[cx+WIN_W/2,WIN_Y1],[cx-WIN_W/2,WIN_Y1]].map(([x,y])=>new THREE.Vector3(x,y,WIN_Z-0.02));
+      const far=near.map(p=>{let L=p.y/Math.max(0.05,-D.y);L=Math.min(L,(p.z+3.98)/Math.max(0.05,-D.z));if(D.x>0)L=Math.min(L,(4.48-p.x)/D.x);else if(D.x<0)L=Math.min(L,(p.x+4.48)/-D.x);return p.clone().addScaledVector(D,L)});
+      const pos=[],t=[],idx=[];
+      for(const p of near){pos.push(p.x,p.y,p.z);t.push(0)}
+      for(const p of far){pos.push(p.x,p.y,p.z);t.push(1)}
+      for(let i=0;i<4;i++){const j=(i+1)%4;idx.push(i,j,4+j,i,4+j,4+i)}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('aT',new THREE.Float32BufferAttribute(t,1));g.setIndex(idx);g.computeVertexNormals();
+      const m=new THREE.Mesh(g,mat);m.userData.fx=1;m.renderOrder=5;m.frustumCulled=false;grp.add(m);
+    }
+  };
+  return grp;
+}
+function makeDust(n){
+  const g=new THREE.BufferGeometry(),p=new Float32Array(n*3),ph=new Float32Array(n);
+  for(let i=0;i<n;i++){p[i*3]=(Math.random()*2-1)*4.3;p[i*3+1]=0.2+Math.random()*2.7;p[i*3+2]=(Math.random()*2-1)*3.8;ph[i]=Math.random()*6.28}
+  g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('aPh',new THREE.BufferAttribute(ph,1));
+  const mat=new THREE.ShaderMaterial({uniforms:{uColor:{value:new THREE.Color()},uOpacity:{value:0.6},uTime:{value:0},uPx:{value:renderer.getPixelRatio()}},
+    vertexShader:`attribute float aPh;uniform float uTime;uniform float uPx;varying float vA;
+      void main(){vec3 p=position;p.x+=sin(uTime*0.11+aPh)*0.25;p.y+=sin(uTime*0.07+aPh*1.7)*0.18;p.z+=cos(uTime*0.09+aPh*0.6)*0.25;
+        vec4 mv=modelViewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*mv;gl_PointSize=uPx*clamp(9.0/-mv.z,1.0,14.0);vA=0.5+0.5*sin(uTime*0.8+aPh*3.0);}`,
+    fragmentShader:`uniform vec3 uColor;uniform float uOpacity;varying float vA;
+      void main(){float d=length(gl_PointCoord-0.5);float a=smoothstep(0.5,0.0,d);gl_FragColor=vec4(uColor*a*uOpacity*(0.35+0.65*vA),1.0);}`,
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
+  const pts=new THREE.Points(g,mat);pts.userData.fx=1;pts.frustumCulled=false;pts.renderOrder=6;return pts;
+}
+// 壁と天井の汚れ: 世界座標のノイズでシミと縦の垂れ跡 (grimeU=0 なら元のまま)
+function addGrime(mat,wood){
+  mat.onBeforeCompile=sh=>{
+    sh.uniforms.uGrime=grimeU;sh.uniforms.uDesat=desatU;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGW=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vGW;uniform float uGrime;uniform float uDesat;
+float gh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+float gn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+ return mix(mix(mix(gh(i),gh(i+vec3(1,0,0)),f.x),mix(gh(i+vec3(0,1,0)),gh(i+vec3(1,1,0)),f.x),f.y),mix(mix(gh(i+vec3(0,0,1)),gh(i+vec3(1,0,1)),f.x),mix(gh(i+vec3(0,1,1)),gh(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float gfbm(vec3 p){float a=0.5,s=0.0;for(int k=0;k<5;k++){s+=a*gn(p);p*=2.03;a*=0.5;}return s;}`)
+      .replace('#include <color_fragment>',`#include <color_fragment>
+${wood?'diffuseColor.rgb=mix(diffuseColor.rgb,dot(diffuseColor.rgb,vec3(0.3,0.59,0.11))*diffuse/max(dot(diffuse,vec3(0.3,0.59,0.11)),0.01),uDesat);':'if(uGrime>0.0){'}${wood?'if(false){':''}float st=smoothstep(0.46,0.70,gfbm(vGW*1.3));
+ float dr=smoothstep(0.52,0.78,gfbm(vec3(vGW.x*9.0,vGW.y*0.35,vGW.z*9.0)))*mix(0.25,1.0,clamp(vGW.y/3.0,0.0,1.0));
+ float g=max(st,dr)*0.85*uGrime;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.22,0.18,0.12),g);}`);
+  };
+  mat.needsUpdate=true;
+}
+// ホラーの黒板の落書き (チョークで書いた字をキャンバスで描いて黒板に貼る)
+function scrawlTexture(){
+  const c=document.createElement('canvas');c.width=2048;c.height=660;const x=c.getContext('2d');
+  const font='"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif';
+  const chalk=(txt,px,py,size,col,rot,alpha)=>{x.save();x.translate(px,py);x.rotate(rot);x.font=`700 ${size}px ${font}`;x.textAlign='center';x.textBaseline='middle';
+    for(let k=0;k<5;k++){x.globalAlpha=alpha*(0.35+Math.random()*0.3);x.fillStyle=col;x.fillText(txt,(Math.random()-0.5)*size*0.04,(Math.random()-0.5)*size*0.04)}x.restore()};
+  chalk('かえして',1150,180,250,'#a8241c',-0.05,0.9);
+  for(let i=0;i<6;i++)chalk('みてるよ みてるよ みてるよ',700+(Math.random()-0.5)*60,380+i*44,40,'#e6e8de',(Math.random()-0.5)*0.06,0.75);
+  // チョークのかすれ: ところどころ透明に
+  const d=x.getImageData(0,0,c.width,c.height);for(let i=3;i<d.data.length;i+=4)if(Math.random()<0.28)d.data[i]*=0.3;x.putImageData(d,0,0);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
+}
+// ==== 照明 (蛍光灯 12台) ====
+const lamps=[];             // {i, light, tubeMat, on, busy, pivot, led}
+let masterOn=false,masterPivot=null,masterLed=null;
+const TILT=7*Math.PI/180;
+const ALWAYS=2;             // ホラー版で点きっぱなしの1本 (Ceiling_Fluorescent_02)
+const sparks=[];
+let audioCtx=null;
+function crackle(dur){
+  try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const a=audioCtx,n=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);
+    for(let i=0;i<n;i++){const t=i/a.sampleRate;d[i]=(Math.random()<0.02?(Math.random()*2-1):(Math.random()*2-1)*0.08)*Math.exp(-t*2.5)+0.05*Math.sin(t*2*Math.PI*100)*(Math.random()<0.5?1:0)}
+    const s=a.createBufferSource();s.buffer=b;const g=a.createGain();g.gain.value=0.25;s.connect(g).connect(a.destination);s.start()}catch{}
+}
+function lampLook(L,level){   // level 0..1 (チカチカの途中も)
+  const M=MODES[mode];
+  L.light.color.set(M.tube);L.light.intensity=level*(mode==='horror'?16:14);
+  L.tubeMat.emissive.set(M.tube);L.tubeMat.emissiveIntensity=level*4;
+}
+function setRocker(p,on){if(p)p.rotation.x=on?TILT:-TILT}
+function setLed(led,on){if(led){led.material.emissiveIntensity=on?0:2.0}}   // ホタルランプ: 消えている時に光る
+function syncUI(){
+  for(const L of lamps){const b=$('lb'+L.i);if(b)b.setAttribute('aria-pressed',L.on)}
+  $('lbAll').setAttribute('aria-pressed',masterOn);$('lbAll').textContent=masterOn?'全部オフにする':'全部オンにする';
+}
+function setLamp(L,on){
+  if(L.busy)return;
+  if(mode==='horror'){
+    setRocker(L.pivot,on);setLed(L.led,on);L.on=on;
+    if(L.i===ALWAYS){syncUI();return}       // 点きっぱなし: スイッチを触っても何も変わらない
+    if(on)breakSequence(L);
+    syncUI();return;
+  }
+  L.on=on;setRocker(L.pivot,on);setLed(L.led,on);lampLook(L,on?1:0);syncUI();
+}
+function setAll(on){
+  masterOn=on;setRocker(masterPivot,on);setLed(masterLed,on);
+  if(mode==='horror'){
+    for(const L of lamps)if(L.i!==ALWAYS&&!L.busy){setRocker(L.pivot,on);setLed(L.led,on);L.on=on;if(on)breakSequence(L,Math.random()*0.5)}
+    if(on)setTimeout(()=>{masterOn=false;setRocker(masterPivot,false);setLed(masterLed,false);syncUI()},2600);
+    syncUI();return;
+  }
+  for(const L of lamps){L.on=on;setRocker(L.pivot,on);setLed(L.led,on);lampLook(L,on?1:0)}
+  syncUI();
+}
+// 壊れた蛍光灯: チカチカ → バチッと火花 → 消える → スイッチも戻る (何度押しても同じ)
+function breakSequence(L,delay=0){
+  L.busy=true;const t0=performance.now()+delay*1000;
+  const pat=[[0.00,1],[0.06,0],[0.14,0.8],[0.19,0],[0.33,1],[0.37,0.15],[0.45,1],[0.50,0],[0.62,1.3]];
+  L.seq={t0,pat,sparked:false};
+}
+function spawnSparks(L){
+  const p=L.light.position;
+  for(let k=0;k<70;k++)sparks.push({p:new THREE.Vector3(p.x+(Math.random()-0.5)*0.9,p.y+0.05,p.z+(Math.random()-0.5)*0.12),
+    v:new THREE.Vector3((Math.random()-0.5)*2.2,Math.random()*1.2-0.2,(Math.random()-0.5)*2.2),life:0.5+Math.random()*0.9,age:0});
+  L.flash=0.18;crackle(0.45);
+}
+function stepLamps(dt){
+  const now=performance.now();
+  for(const L of lamps){
+    if(L.seq){const s=L.seq,t=(now-s.t0)/1000;
+      if(t>=0){let lv=0;for(const [tt,v] of s.pat)if(t>=tt)lv=v;
+        if(t>=0.62&&!s.sparked){s.sparked=true;spawnSparks(L)}
+        if(t>0.72)lv=0;
+        lampLook(L,lv);
+        if(t>1.6){L.seq=null;L.busy=false;L.on=false;setRocker(L.pivot,false);setLed(L.led,false);lampLook(L,0);syncUI()}}}
+    if(L.flash>0){L.flash-=dt;fx.flash.position.copy(L.light.position);fx.flash.intensity=Math.max(0,L.flash)*60}
+  }
+  if(!lamps.some(L=>L.flash>0))fx.flash.intensity=0;
+  // 火花の粒
+  const pos=fx.sparkGeo.attributes.position.array;let n=0;
+  for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.age+=dt;if(s.age>s.life||s.p.y<0.01){sparks.splice(i,1);continue}
+    s.v.y-=9.8*dt;s.p.addScaledVector(s.v,dt)}
+  for(const s of sparks){if(n>=400)break;pos[n*3]=s.p.x;pos[n*3+1]=s.p.y;pos[n*3+2]=s.p.z;n++}
+  fx.sparkGeo.setDrawRange(0,n);fx.sparkGeo.attributes.position.needsUpdate=true;
+}
+function resetLamps(){   // 雰囲気を切り替えたら: 全部消灯 (ホラーだけ 02 が点いた状態)
+  masterOn=false;setRocker(masterPivot,false);setLed(masterLed,false);sparks.length=0;
+  for(const L of lamps){L.seq=null;L.busy=false;L.flash=0;const on=mode==='horror'&&L.i===ALWAYS;L.on=on;setRocker(L.pivot,on);setLed(L.led,on);lampLook(L,on?1:0)}
+  syncUI();
+}
+function moodFx(M){
+  const sh=fx.shafts;sh.userData.build(M.sunDir);sh.userData.mat.uniforms.uColor.value.set(M.shaft[0]);sh.userData.mat.uniforms.uOpacity.value=M.shaft[1];
+  fx.dust.material.uniforms.uColor.value.set(M.dust[0]);fx.dust.material.uniforms.uOpacity.value=M.dust[1];
+  const h=mode==='horror';
+  if(fx.horror)fx.horror.visible=h;fx.scrawl.visible=h;fx.alarm.visible=h;
+  for(const [o,orig,tr] of fx.moved){if(h&&tr){o.matrix.fromArray(tr);o.matrix.decompose(o.position,o.quaternion,o.scale)}else{o.position.copy(orig[0]);o.quaternion.copy(orig[1]);o.scale.copy(orig[2])}}
+  resetLamps();
+}
+function initMood(root,ex){
+  // 材質の元の色を覚えておく & 壁と天井に汚れの仕組み
+  root.traverse(o=>{if(!o.isMesh)return;for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(m.color&&!baseColor.has(m))baseColor.set(m,m.color.clone());if(!m.userData.grime){if(/^(Wall_Plaster|Ceiling_Board)$/.test(m.name)){m.userData.grime=1;addGrime(m,false)}else if(/^(DeskTop_Laminate|Chair_Plywood_Lacquer|TeacherDesk_Wood|Classroom_Floor|DeskTop_EdgeResin|Chair_Plywood_Edge)$/.test(m.name)){m.userData.grime=1;addGrime(m,true)}}}});
+  fx.shafts=makeShafts();scene.add(fx.shafts);
+  fx.dust=makeDust(900);scene.add(fx.dust);
+  // 火花
+  fx.sparkGeo=new THREE.BufferGeometry();fx.sparkGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(400*3),3));
+  const sp=new THREE.Points(fx.sparkGeo,new THREE.PointsMaterial({color:0xffb050,size:0.03,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
+  sp.userData.fx=1;sp.frustumCulled=false;scene.add(sp);
+  fx.flash=new THREE.PointLight(0xffa040,0,6,2);scene.add(fx.flash);
+  // 落書き
+  fx.scrawl=new THREE.Mesh(new THREE.PlaneGeometry(3.4,1.1),new THREE.MeshStandardMaterial({map:scrawlTexture(),transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-2}));
+  fx.scrawl.position.set(-4.383,1.43,0);fx.scrawl.rotation.y=Math.PI/2;fx.scrawl.userData.fx=1;scene.add(fx.scrawl);
+  // 赤い火災報知ランプの光
+  fx.alarm=new THREE.PointLight(0xff1a0a,0.8,5,2);fx.alarm.position.set(2.45,2.25,-3.86);scene.add(fx.alarm);
+  // 机・椅子 (ホラーでは倒れたりずれたりしている)
+  fx.moved=[];
+  root.traverse(o=>{if(/^(Desk_|Chair_)\d|^Ceiling_Fluorescent_06$/.test(o.name)&&!fx.moved.some(e=>e[0]===o))fx.moved.push([o,[o.position.clone(),o.quaternion.clone(),o.scale.clone()],ex&&ex.horrorTr[o.name]])});
+  // 蛍光灯: 1台ずつ光と、管の材質を分ける
+  for(let i=1;i<=12;i++){
+    const f=root.getObjectByName('Ceiling_Fluorescent_'+String(i).padStart(2,'0'));if(!f)continue;
+    const tubeMat=new THREE.MeshStandardMaterial({color:0xf2f2ee,roughness:0.3,emissive:0x000000});
+    f.traverse(o=>{if(o.isMesh&&o.material&&/Fluorescent_Tube/.test(o.material.name))o.material=tubeMat});
+    const wp=new THREE.Vector3();f.getWorldPosition(wp);
+    const light=new THREE.PointLight(0xffffff,0,0,2);light.position.set(wp.x,2.75,wp.z);scene.add(light);
+    lamps.push({i,light,tubeMat,on:false,busy:false,flash:0,pivot:null,led:null});
+  }
+  fx.ready=true;
+}
+function initSwitch(gltfScene){
+  const sw=gltfScene;sw.position.set(-4.10,1.30,-4.0);scene.add(sw);
+  sw.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;o.userData.switchPart=1;if(/Switch_LED/.test(o.material&&o.material.name||'')){o.material=o.material.clone()}}});
+  masterPivot=sw.getObjectByName('Switch_All');
+  masterLed=masterPivot&&masterPivot.children.map(c=>c.isMesh?c:c.children.find(k=>k.isMesh)).find(m=>m&&/LED/.test(m.name+(m.parent&&m.parent.name||'')));
+  const ledOf=p=>{let r=null;p.traverse(o=>{if(o.isMesh&&/Switch_LED/.test(o.material.name))r=o});return r};
+  masterLed=masterPivot?ledOf(masterPivot):null;
+  for(const L of lamps){L.pivot=sw.getObjectByName('Switch_'+String(L.i).padStart(2,'0'));L.led=L.pivot?ledOf(L.pivot):null}
+  fx.switchRoot=sw;
+  resetLamps();
+}
+// スイッチをクリック/タップ: 近くなら押す、遠ければスイッチの前まで寄る
+function pickSwitch(cx,cy){
+  if(!fx.switchRoot)return false;
+  const r=renderer.domElement.getBoundingClientRect();
+  ndc.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
+  const all=ray.intersectObjects(scene.children,true).filter(h=>h.object.visible&&!h.object.userData.fx&&!/Glass/.test(h.object.name));
+  if(!all.length||!all[0].object.userData.switchPart)return false;
+  const swp=new THREE.Vector3(-4.10,1.30,-4.0);
+  if(camera.position.distanceTo(swp)>2.6){setView('switch');return true}
+  let o=all[0].object;while(o&&!/^Switch_(All|\d\d)$/.test(o.name))o=o.parent;
+  if(!o)return true;
+  if(o.name==='Switch_All')setAll(!masterOn);
+  else{const L=lamps.find(l=>l.pivot===o);if(L)setLamp(L,!L.on)}
+  return true;
 }
 
 // ---- 読み込み
@@ -231,6 +483,13 @@ import('./classroom_glb.js').then(mod=>{
   hands.day=root.getObjectByName('Clock_Hands_Normal');
   hands.twilight=root.getObjectByName('Clock_Hands_Twilight');
   scene.add(root);
+  import('./extras_glb.js').then(ex=>{
+    initMood(root,ex);
+    const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
+    loader.parse(b64(ex.switchGlb),'',g=>{initSwitch(g.scene);setMode(mode)},e=>console.error(e));
+    loader.parse(b64(ex.horrorGlb),'',g=>{fx.horror=g.scene;g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;if(o.material&&o.material.color&&!baseColor.has(o.material))baseColor.set(o.material,o.material.color.clone())}});scene.add(g.scene);setMode(mode)},e=>console.error(e));
+    setMode(mode);
+  }).catch(e=>{console.error(e);setMode(mode)});
   setMode(mode);
   $('load').remove();
 },err=>{$('loadText').textContent='読み込みに失敗しました。ページを再読み込みしてください。';console.error(err)});
@@ -238,6 +497,13 @@ import('./classroom_glb.js').then(mod=>{
 
 $('mDay').onclick=()=>setMode('day');
 $('mDusk').onclick=()=>setMode('twilight');
+$('mHorror').onclick=()=>setMode('horror');
+$('mBlue').onclick=()=>setMode('blue');
+$('vSwitch').onclick=()=>setView('switch');
+const placeLbar=()=>{const b=document.querySelector('.bar').getBoundingClientRect();$('lbar').style.bottom=(innerHeight-b.top+8)+'px'};addEventListener('resize',placeLbar);
+$('tLights').onclick=e=>{const on=document.body.classList.toggle('lights');e.currentTarget.setAttribute('aria-pressed',on);placeLbar()};
+$('lbAll').onclick=()=>setAll(!masterOn);
+for(let i=1;i<=12;i++)$('lb'+i).onclick=()=>{const L=lamps.find(l=>l.i===i);if(L)setLamp(L,!L.on)};
 $('vOut').onclick=()=>setView('out');
 $('vIn').onclick=()=>setView('in');
 $('vDesk').onclick=()=>setView('desk');
@@ -253,7 +519,7 @@ function flyTo(cx,cy){
   const r=renderer.domElement.getBoundingClientRect();
   ndc.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);
   ray.setFromCamera(ndc,camera);
-  const hits=ray.intersectObjects(scene.children,true).filter(h=>h.object.visible&&h.object!==backdrop&&h.object!==ground&&!/Glass/.test(h.object.name+(h.object.material&&h.object.material.name||'')));
+  const hits=ray.intersectObjects(scene.children,true).filter(h=>h.object.visible&&h.object!==backdrop&&h.object!==ground&&!h.object.userData.fx&&!/Glass/.test(h.object.name+(h.object.material&&h.object.material.name||'')));
   if(!hits.length)return;
   const p=hits[0].point;
   const dir=camera.position.clone().sub(p).normalize();
@@ -261,7 +527,11 @@ function flyTo(cx,cy){
   controls.minDistance=0.08;controls.maxDistance=Math.max(controls.maxDistance,4);
   fly={t:0,p0:camera.position.clone(),t0:controls.target.clone(),p1:p.clone().add(dir.multiplyScalar(dist)),t1:p.clone()};
 }
-renderer.domElement.addEventListener('dblclick',e=>flyTo(e.clientX,e.clientY));
+renderer.domElement.addEventListener('dblclick',e=>{if(!pickSwitchHit(e.clientX,e.clientY))flyTo(e.clientX,e.clientY)});
+let downAt=null;
+renderer.domElement.addEventListener('pointerdown',e=>{downAt={x:e.clientX,y:e.clientY,t:e.timeStamp}});
+renderer.domElement.addEventListener('pointerup',e=>{if(!downAt||document.body.classList.contains('pen'))return;const d=Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y),dt=e.timeStamp-downAt.t;downAt=null;if(d<6&&dt<400)pickSwitch(e.clientX,e.clientY)});
+function pickSwitchHit(cx,cy){if(!fx.switchRoot)return false;const r=renderer.domElement.getBoundingClientRect();ndc.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);const h=ray.intersectObjects(scene.children,true).filter(h=>h.object.visible&&!h.object.userData.fx&&!/Glass/.test(h.object.name));return !!(h.length&&h[0].object.userData.switchPart)}
 // ダブルタップは「1本指で、ほとんど動かさず、短く」2回トントンしたときだけ。
 // (ピンチで2本の指が離れたのをダブルタップと間違えないように)
 const touches=new Map();let gestureMulti=false,lastTap=null;
@@ -338,7 +608,7 @@ const fray=new THREE.Raycaster(),fn=new THREE.Vector2(),floorPlane=new THREE.Pla
 function floorAt(cx,cy){
   fn.set(cx/innerWidth*2-1,-cy/innerHeight*2+1);fray.setFromCamera(fn,camera);
   let p=null;
-  const hits=fray.intersectObjects(scene.children,true).filter(h=>h.object.visible&&h.object!==backdrop&&h.object!==ground&&!routeObjs.includes(h.object)&&!/Glass|Ceiling/.test(h.object.name+' '+(h.object.parent&&h.object.parent.name)));
+  const hits=fray.intersectObjects(scene.children,true).filter(h=>h.object.visible&&h.object!==backdrop&&h.object!==ground&&!h.object.userData.fx&&!routeObjs.includes(h.object)&&!/Glass|Ceiling/.test(h.object.name+' '+(h.object.parent&&h.object.parent.name)));
   if(hits.length)p=hits[0].point.clone();else{p=new THREE.Vector3();if(!fray.ray.intersectPlane(floorPlane,p))return null}
   if(Math.abs(p.x)>4.45||Math.abs(p.z)>3.95)return null;
   return[p.x,p.z];
@@ -456,8 +726,19 @@ $('pSend').onclick=async()=>{
 };
 $('codeCopy').onclick=async()=>{const t=$('codeText');t.select();try{await navigator.clipboard.writeText(t.value);msg('コピーしました')}catch{msg('選択してあるので、そのままコピーしてください')}};
 $('codeClose').onclick=()=>{$('codeBox').style.display='none'};
+function stepMoodFx(dt){
+  if(!fx.ready)return;
+  const t=performance.now()/1000;fx.shafts.userData.mat.uniforms.uTime.value=t;fx.dust.material.uniforms.uTime.value=t;
+  const p=camera.position,inside=Math.abs(p.x)<4.5&&Math.abs(p.z)<4&&p.y<3&&p.y>0;
+  if(scene.fog)scene.fog.density=MODES[mode].fog[1]*(inside?1:0.25);
+  fx.shafts.visible=fx.dust.visible=inside||p.y<3;
+  if(mode==='horror'){const a=fx.alarm;a.intensity=0.6+0.25*Math.sin(t*2.1);   // 点いている1本はたまにかすかに揺らぐ
+    const L=lamps.find(l=>l.i===ALWAYS);if(L&&!L.busy){const j=Math.random()<0.015?0.55:1;lampLook(L,j*(0.97+0.03*Math.sin(t*50)))}}
+  stepLamps(dt);
+}
+if(location.search.includes('debug'))window.__v={scene,lamps,fx,MODES,camera,controls};
 let lastT=performance.now();
-renderer.setAnimationLoop(()=>{const now=performance.now(),dt=Math.min(0.1,(now-lastT)/1000);lastT=now;stepFly();stepWalk();stepWalkRoute(dt);
+renderer.setAnimationLoop(()=>{const now=performance.now(),dt=Math.min(0.1,(now-lastT)/1000);lastT=now;stepFly();stepWalk();stepWalkRoute(dt);stepMoodFx(dt);
   if(photo&&!pen&&strokes.length&&camSig()!==camKey){strokes=[];redrawInk()}
   // 寄るほど near を小さく (近くでも欠けず、遠くでもちらつかない)
   const d=camera.position.distanceTo(controls.target);const nr=Math.min(0.05,Math.max(0.004,d*0.04));
