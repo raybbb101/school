@@ -73,6 +73,26 @@ body.photo #pmsg{display:block}
 #codeBox textarea{width:100%;height:110px;font:12px/1.4 ui-monospace,monospace;background:transparent;color:var(--ink);border:1px solid rgba(0,0,0,.2);border-radius:8px}
 #codeBox div{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 #codeBox button{min-height:40px;padding:0 12px;border:0;border-radius:10px;background:var(--acc);color:#fff;font:inherit;cursor:pointer}
+
+/* ==== 全画面 / スマホのジョイスティック ==== */
+#fsBtn{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 54px);z-index:20;min-width:44px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.12);transition:opacity .2s}
+#fsBtn[aria-pressed=true]{background:var(--acc);color:#fff}
+#fsBtn:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+body.noui #fsBtn{opacity:.35}body.noui #fsBtn:hover,body.noui #fsBtn:focus-visible{opacity:.9}
+body.fs .tag,body.fs .hint{display:none}
+body.rot{position:fixed;left:0;top:0;transform-origin:0 0}
+.joy{display:none;position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));z-index:15;width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.55);box-shadow:0 4px 18px rgba(0,0,0,.25);backdrop-filter:blur(4px);touch-action:none;user-select:none;-webkit-user-select:none}
+.joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.3);transition:transform .12s}
+.joy.on i{transition:none}
+.joy b{position:absolute;inset:-22px 0 auto 0;text-align:center;font-size:12px;font-weight:400;color:#fff;text-shadow:0 1px 3px #000;opacity:.8}
+body.fsPhone .joy{display:block}
+body.fsPhone.pen .joy{display:none}
+body.fsPhone .bar,body.fsPhone .pbar{left:calc(max(18px,env(safe-area-inset-left)) + 146px);right:calc(max(12px,env(safe-area-inset-right)) + 66px);transform:none;width:auto;max-width:none;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding:6px}
+body.fsPhone .bar button,body.fsPhone .pbar button{flex:none;white-space:nowrap;min-height:40px}
+body.fsPhone .seg{flex:none}
+body.fsPhone .lbar{left:auto;right:calc(max(12px,env(safe-area-inset-right)) + 66px);transform:none}
+#toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);z-index:30;background:var(--card);backdrop-filter:blur(8px);padding:10px 16px;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.18);font-size:14px;max-width:min(520px,calc(100% - 28px));text-align:center;opacity:0;pointer-events:none;transition:opacity .3s}
+#toast.show{opacity:1}
 @media(max-width:600px){.hint{display:none}.tag h1{font-size:19px}.bar button{padding:0 10px;font-size:14px}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
@@ -80,8 +100,8 @@ body.photo #pmsg{display:block}
 <body>
 <div id="stage"></div>
 <div id="load"><div id="loadText">教室を読み込み中…</div></div>
-<div class="tag"><h1>教室と机・椅子</h1><p>9.0m × 8.0m × 天井高 3.0m ・ 生徒用の机と椅子 36組</p><p>机 650×450mm 高さ700mm ・ 椅子 座面高420mm</p><p>黒板 3600×1200mm ・ 教卓 ・ 掛け時計 ・ 天井エアコン2台 ・ 蛍光灯12台（入口横のスイッチで点灯）</p><p id="modeNote">昼モード：やわらかい日差し</p></div>
-<div class="hint">ドラッグで回転 ・ ホイール/ピンチでズーム ・ 右ドラッグ/2本指で移動 ・ <b>見たい物をダブルクリック（ダブルタップ）でそこへ寄る</b> ・ WASD/矢印キーで歩く ・ <b>入口の横の照明スイッチは近づいてクリックで押せます</b>。ここはリアルタイム表示の簡易版で、写真品質の絵は Blender の Cycles レンダーで作ります。</div>
+<div class="tag"><h1>教室と廊下</h1><p>9.0m × 8.0m × 天井高 3.0m ・ 生徒用の机と椅子 36組</p><p>机 650×450mm 高さ700mm ・ 椅子 座面高420mm</p><p>黒板 3600×1200mm ・ 教卓 ・ 掛け時計 ・ 天井エアコン2台 ・ 蛍光灯12台（入口横のスイッチで点灯）</p><p>廊下 幅2.7m・長さ32m ・ 木の引き戸2枚 ・ 手洗い場 ・ 消火栓 ・ 将来の部屋の空き4か所（コンクリートの床）</p><p id="modeNote">昼モード：やわらかい日差し</p></div>
+<div class="hint">ドラッグで回転 ・ ホイール/ピンチでズーム ・ 右ドラッグ/2本指で移動 ・ <b>見たい物をダブルクリック（ダブルタップ）でそこへ寄る</b> ・ WASD/矢印キーで歩く ・ <b>入口の横の照明スイッチは近づいてクリックで押せます</b> ・ <b>教室の扉はクリック（タップ）で開け閉め</b>。ここはリアルタイム表示の簡易版で、写真品質の絵は Blender の Cycles レンダーで作ります。</div>
 <nav class="bar" aria-label="視点とモード">
   <span class="seg" role="group" aria-label="時間帯"><button id="mDay" aria-pressed="true">昼</button><button id="mDusk" aria-pressed="false">黄昏</button><button id="mHorror" aria-pressed="false">ホラー</button><button id="mBlue" aria-pressed="false">水色</button></span>
   <button id="vOut" aria-pressed="true">外から見る</button>
@@ -92,6 +112,8 @@ body.photo #pmsg{display:block}
   <button id="vTeach" aria-pressed="false">教卓</button>
   <button id="vTop" aria-pressed="false">真上から</button>
   <button id="vSwitch" aria-pressed="false">スイッチ</button>
+  <button id="vHall" aria-pressed="false">廊下</button>
+  <button id="vDoor" aria-pressed="false">扉</button>
   <button id="tLights" aria-pressed="false">照明</button>
   <button id="tAuto" aria-pressed="false">自動回転</button>
   <button id="tCeil" aria-pressed="false">天井を常に表示</button>
@@ -115,6 +137,9 @@ body.photo #pmsg{display:block}
   <button id="pExit">写真モードを終わる</button>
 </nav>
 <div id="codeBox" role="dialog" aria-label="ルートコード"><p style="margin:0 0 6px;font-size:14px">この欄の文字をコピーして、チャットで Claude に貼り付けてください。</p><textarea id="codeText" readonly></textarea><div><button id="codeCopy">コピー</button><button id="codeClose">閉じる</button></div></div>
+<button id="fsBtn" aria-pressed="false">全画面</button>
+<div class="joy" id="joy" aria-label="歩くためのジョイスティック"><i></i><b>歩く</b></div>
+<div id="toast" role="status"></div>
 <button id="uiTog" aria-pressed="false" aria-label="バーを隠す">隠す</button>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -162,12 +187,12 @@ const MODES={
        fog:[0xc98a5e,0.03],shaft:[0xffa055,1.6],dust:[0xffc890,0.6],hands:'twilight',tube:0xfff1e0},
   horror:{note:'ホラーモード：夜の教室。点いている蛍光灯は1本だけ…',bg:0x04060a,sunDir:[0.30,-0.48,-0.82],sunC:0x8ea6ff,sunI:0.35,hemiS:0x4a5a52,hemiG:0x0b0c0a,hemiI:0.22,env:0.04,exp:1.0,
        fog:[0x18201c,0.075],shaft:[0x9fb4ff,0.35],dust:[0xc8d8d0,0.25],hands:'twilight',tube:0xb8ffdc,desat:0.55,
-       tint:{Wall_Plaster:[0.55,0.58,0.50],Ceiling_Board:[0.55,0.53,0.45],Classroom_Floor:[0.42,0.40,0.38],Baseboard:[0.35,0.35,0.33],
+       tint:{Wall_Plaster:[0.55,0.58,0.50],Corridor_Wall:[0.55,0.58,0.50],Corridor_Beam:[0.55,0.58,0.50],Corridor_Ceiling:[0.55,0.53,0.45],Corridor_Floor:[0.45,0.47,0.44],Corridor_Wainscot:[0.50,0.47,0.42],Door_Wood:[0.50,0.47,0.42],Door_Panel_Plywood:[0.50,0.47,0.42],FutureRoom_Concrete:[0.45,0.47,0.45],Bulletin_Cork:[0.6,0.58,0.5],Ceiling_Board:[0.55,0.53,0.45],Classroom_Floor:[0.42,0.40,0.38],Baseboard:[0.35,0.35,0.33],
              DeskTop_Laminate:[0.50,0.47,0.42],Chair_Plywood_Lacquer:[0.50,0.47,0.42],TeacherDesk_Wood:[0.50,0.47,0.42],DeskTop_EdgeResin:[0.5,0.48,0.44],Chair_Plywood_Edge:[0.5,0.48,0.44],
              Steel_SilverPaint:[0.50,0.45,0.40],Steel_BoxPaint:[0.50,0.45,0.40],Blackboard_Green:[0.6,0.62,0.6]},grime:1},
   blue:{note:'水色モード：水色の壁と、窓から差し込む光の筋、漂うホコリ',bg:0x9fd4f2,sunDir:[0.30,-0.52,-0.80],sunC:0xeef8ff,sunI:4.2,hemiS:0xc4ecff,hemiG:0x5f8aa0,hemiI:1.5,env:0.5,exp:1.1,
        fog:[0xbfe5f6,0.03],shaft:[0xdff5ff,1.6],dust:[0xeefaff,0.75],hands:'day',tube:0xf2fbff,desat:0.85,
-       tint:{Wall_Plaster:[0.50,0.88,1.02],Ceiling_Board:[0.92,0.99,1.03],Baseboard:[0.55,0.78,0.90],Classroom_Floor:[0.80,0.95,1.05],
+       tint:{Wall_Plaster:[0.50,0.88,1.02],Corridor_Wall:[0.50,0.88,1.02],Corridor_Beam:[0.62,0.92,1.04],Corridor_Ceiling:[0.92,0.99,1.03],Corridor_Floor:[0.82,0.96,1.06],Corridor_Wainscot:[0.80,0.98,1.10],Door_Wood:[0.80,0.98,1.10],Door_Panel_Plywood:[0.82,1.0,1.10],Corridor_Baseboard:[0.55,0.78,0.90],Ceiling_Board:[0.92,0.99,1.03],Baseboard:[0.55,0.78,0.90],Classroom_Floor:[0.80,0.95,1.05],
              DeskTop_Laminate:[0.85,1.02,1.12],Chair_Plywood_Lacquer:[0.85,1.02,1.12],TeacherDesk_Wood:[0.80,0.98,1.10],DeskTop_EdgeResin:[0.6,0.86,1.0],Chair_Plywood_Edge:[0.6,0.86,1.0],
              Steel_SilverPaint:[0.95,1.05,1.12],Steel_BoxPaint:[0.95,1.05,1.12],Blackboard_Green:[0.55,0.85,0.95],TeacherDesk_Plinth:[0.6,0.85,1.0]}}
 };
@@ -191,16 +216,23 @@ function setMode(m){
   for(const [mat,c] of baseColor){const t=(M.tint||{})[mat.name];mat.color.copy(c);if(t)mat.color.multiply(new THREE.Color(...t))}
   grimeU.value=M.grime||0;desatU.value=M.desat||0;
   if(fx.ready)moodFx(M);
+  if(hallFx.exitGlow)hallFx.exitGlow.intensity=m==='horror'?0.9:(m==='twilight'?0.25:0);
+  if(hallFx.hydGlow)hallFx.hydGlow.intensity=m==='horror'?0.7:0;
+  // 廊下の天井は床 (灰色) からの照り返しの代わりに少しだけ自分で明るく (半球光の地面色で茶色くならないように)
+  for(const cm of hallFx.ceilMats||[]){cm.emissive.set(M.hemiS);cm.emissiveIntensity={day:0.32,twilight:0.12,horror:0.0,blue:0.30}[m]}
   $('modeNote').textContent=M.note;
   for(const [id,k] of [['mDay','day'],['mDusk','twilight'],['mHorror','horror'],['mBlue','blue']])$(id).setAttribute('aria-pressed',m===k);
   document.body.dataset.mode=m;
 }
 
 // ---- 壁グループ (カメラ側の壁を隠して中を見せる)
-const groups={south:[],north:[],east:[],west:[],ceil:[]};
+const groups={south:[],north:[],east:[],west:[],ceil:[],cnorth:[],cwest:[]};
 const NRM={south:[0,0,1],north:[0,0,-1],east:[1,0,0],west:[-1,0,0]};
 const HALF={south:4,north:4,east:4.5,west:4.5};
 function groupOf(n){
+  if(/^Corridor_N_/.test(n))return'cnorth';   // 廊下の北の壁・窓・手洗い場・消火栓
+  if(/^Corridor_W_/.test(n))return'cwest';    // 廊下の西の端の壁
+  if(/^Corridor_S_|^Door_(Front|Back)/.test(n))return'north';   // 教室の北の壁の廊下側 + 扉
   if(/^Ceiling/.test(n))return'ceil';
   if(/^Blackboard|^Wall_Clock/.test(n))return'west';
   if(/South|^Window/.test(n))return'south';
@@ -210,9 +242,15 @@ function groupOf(n){
   return null;
 }
 let view='out',ceilAlways=false;
+// 廊下 (three の座標: x はそのまま, z = -Blender の y)
+const HALL={x0:-14.05,x1:18.40,z0:-6.855,z1:-4.155};
 function updateWalls(){
   const p=camera.position;
-  const inside=Math.abs(p.x)<4.5&&Math.abs(p.z)<4&&p.y<3&&p.y>0;
+  const inRoom=Math.abs(p.x)<4.5&&Math.abs(p.z)<4&&p.y<3&&p.y>0;
+  const inHall=p.x>HALL.x0&&p.x<HALL.x1&&p.z>HALL.z0&&p.z<HALL.z1&&p.y<3&&p.y>0;
+  const inside=inRoom||inHall;
+  const hideCN=!inside&&p.z<HALL.z0-0.23;for(const o of groups.cnorth)o.visible=!hideCN;
+  const hideCW=!inside&&p.x<HALL.x0-0.23;for(const o of groups.cwest)o.visible=!hideCW;
   for(const k of ['south','north','east','west']){
     const n=NRM[k];const d=p.x*n[0]+p.z*n[2];
     const hide=!inside&&d>HALF[k]+0.05;
@@ -227,20 +265,22 @@ function updateWalls(){
 
 // ---- 視点
 const VIEWS={
-  out:{pos:[9.5,7.5,10.5],tgt:[0,0.9,0],min:2,max:30},
+  out:{pos:[9.5,7.5,10.5],tgt:[0,0.9,0],min:2,max:48},
   in:{pos:[4.0,1.3,3.3],tgt:[-0.8,0.8,0.2],min:0.3,max:4.2},
   desk:{pos:[1.85,1.2,0.05],tgt:[1.0,0.62,-0.58],min:0.25,max:3},
   front:{pos:[-1.2,1.5,-0.3],tgt:[-4.4,1.6,0],min:0.3,max:4.5},
   clock:{pos:[-4.05,2.42,0.12],tgt:[-4.47,2.47,0],min:0.08,max:4},
   teach:{pos:[-3.25,1.25,-0.05],tgt:[-3.62,0.92,-0.2],min:0.08,max:4},
-  top:{pos:[0,15,0.01],tgt:[0,0,0],min:3,max:30},
-  switch:{pos:[-3.75,1.42,-3.05],tgt:[-4.10,1.30,-4.0],min:0.08,max:4}
+  top:{pos:[1.5,26,-0.99],tgt:[1.5,0,-1],min:3,max:48},
+  switch:{pos:[-3.75,1.42,-3.05],tgt:[-4.10,1.30,-4.0],min:0.08,max:4},
+  hall:{pos:[-12.5,1.55,-5.5],tgt:[0,1.3,-5.4],min:0.08,max:8},
+  door:{pos:[-5.6,1.5,-5.9],tgt:[-3.0,1.1,-4.2],min:0.08,max:6}
 };
 function setView(v){
   view=v;const V=VIEWS[v];
   camera.position.set(...V.pos);controls.target.set(...V.tgt);
   controls.minDistance=Math.min(V.min,0.08);controls.maxDistance=V.max;controls.update();
-  for(const [id,k] of [['vOut','out'],['vIn','in'],['vDesk','desk'],['vFront','front'],['vClock','clock'],['vTeach','teach'],['vTop','top'],['vSwitch','switch']])$(id).setAttribute('aria-pressed',k===v);
+  for(const [id,k] of [['vOut','out'],['vIn','in'],['vDesk','desk'],['vFront','front'],['vClock','clock'],['vTeach','teach'],['vTop','top'],['vSwitch','switch'],['vHall','hall'],['vDoor','door']])$(id).setAttribute('aria-pressed',k===v);
 }
 
 // ==== 雰囲気の演出 (光の筋・ホコリ・汚れ・ホラーの小物) と 照明スイッチ ====
@@ -461,6 +501,68 @@ function pickSwitch(cx,cy){
   return true;
 }
 
+// ==== 廊下と教室の引き戸 (corridor_glb.js) ====
+const DOOR_X=[-3.2,3.2];
+const doors=[];let doorTimer=null;
+const hallFx={};
+function loadCorridor(){
+  import('./corridor_glb.js').then(mod=>{
+    const bin=Uint8Array.from(atob(mod.default),c=>c.charCodeAt(0));
+    loader.parse(bin.buffer,'',g=>{
+      const root=g.scene;
+      root.traverse(o=>{
+        if(o.userData&&o.userData.door){doors.push({node:o,x0:o.position.x,dx:o.userData.open_dx||1,t:0,goal:0})}
+      });
+      root.traverse(o=>{
+        if(!o.isMesh)return;
+        const pn=o.parent&&o.parent.name||'';
+        const nm=o.name+' '+pn;
+        const isGlass=/Glass/.test(nm);
+        o.castShadow=!isGlass;o.receiveShadow=!isGlass;
+        if(isGlass)o.material=new THREE.MeshStandardMaterial({color:0xdfeff5,transparent:true,opacity:0.12,roughness:0.05,metalness:0,depthWrite:false});
+        const grp=groupOf(o.name)||groupOf(pn);
+        if(grp)groups[grp].push(o);
+        let d=o;while(d&&!(d.userData&&d.userData.door))d=d.parent;
+        if(d)o.userData.doorRef=doors.find(e=>e.node===d);
+        for(const m of (Array.isArray(o.material)?o.material:[o.material])){
+          if(m.map)m.map.anisotropy=renderer.capabilities.getMaxAnisotropy();
+          if(m.color&&!baseColor.has(m))baseColor.set(m,m.color.clone());
+          if(/^(Corridor_Ceiling|Corridor_Beam|Fixture_WhitePaint)$/.test(m.name)){(hallFx.ceilMats=hallFx.ceilMats||[]).includes(m)||hallFx.ceilMats.push(m)}
+          if(!m.userData.grime){
+            if(/^(Corridor_Wall|Corridor_Beam|Corridor_Ceiling)$/.test(m.name)){m.userData.grime=1;addGrime(m,false)}
+            else if(/^(Door_Wood|Door_Panel_Plywood|Corridor_Wainscot|Corridor_Floor)$/.test(m.name)){m.userData.grime=1;addGrime(m,true)}
+          }
+        }
+      });
+      scene.add(root);
+      // 非常口の緑の光 と 消火栓の赤いランプの光 (ホラー・黄昏で効く)
+      hallFx.exitGlow=new THREE.PointLight(0x30ff80,0,4.5,2);hallFx.exitGlow.position.set(2.0,2.3,-5.505);scene.add(hallFx.exitGlow);
+      hallFx.hydGlow=new THREE.PointLight(0xff2010,0,3.5,2);hallFx.hydGlow.position.set(-7.5,1.9,-6.6);scene.add(hallFx.hydGlow);
+      setMode(mode);
+    },e=>console.error(e));
+  }).catch(e=>console.error(e));
+}
+// 扉をクリック/タップ: 開いていれば閉める, 閉まっていれば開ける (ダブルクリックと区別するため少し待つ)
+function pickDoor(cx,cy){
+  if(!doors.length)return false;
+  const r=renderer.domElement.getBoundingClientRect();
+  ndc.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
+  const h=ray.intersectObjects(scene.children,true).filter(h=>h.object.visible&&!h.object.userData.fx&&(h.object.userData.doorRef||!/Glass/.test(h.object.name+(h.object.parent&&h.object.parent.name||''))));
+  if(!h.length||!h[0].object.userData.doorRef)return false;
+  const D=h[0].object.userData.doorRef;
+  if(doorTimer)clearTimeout(doorTimer);
+  doorTimer=setTimeout(()=>{doorTimer=null;D.goal=D.goal?0:1},280);
+  return true;
+}
+function stepDoors(dt){
+  for(const D of doors){
+    if(D.t===D.goal)continue;
+    D.t=D.goal>D.t?Math.min(1,D.t+dt/0.9):Math.max(0,D.t-dt/0.9);
+    const k=D.t*D.t*(3-2*D.t);
+    D.node.position.x=D.x0+D.dx*k;
+  }
+}
+
 // ---- 読み込み
 const loader=new GLTFLoader();
 import('./classroom_glb.js').then(mod=>{
@@ -483,6 +585,7 @@ import('./classroom_glb.js').then(mod=>{
   hands.day=root.getObjectByName('Clock_Hands_Normal');
   hands.twilight=root.getObjectByName('Clock_Hands_Twilight');
   scene.add(root);
+  loadCorridor();
   import('./extras_glb.js').then(ex=>{
     initMood(root,ex);
     const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
@@ -500,7 +603,9 @@ $('mDusk').onclick=()=>setMode('twilight');
 $('mHorror').onclick=()=>setMode('horror');
 $('mBlue').onclick=()=>setMode('blue');
 $('vSwitch').onclick=()=>setView('switch');
-const placeLbar=()=>{const b=document.querySelector('.bar').getBoundingClientRect();$('lbar').style.bottom=(innerHeight-b.top+8)+'px'};addEventListener('resize',placeLbar);
+$('vHall').onclick=()=>setView('hall');
+$('vDoor').onclick=()=>setView('door');
+const placeLbar=()=>{const b=document.querySelector('.bar').getBoundingClientRect();$('lbar').style.bottom=(VH()-b.top+8)+'px'};addEventListener('resize',placeLbar);
 $('tLights').onclick=e=>{const on=document.body.classList.toggle('lights');e.currentTarget.setAttribute('aria-pressed',on);placeLbar()};
 $('lbAll').onclick=()=>setAll(!masterOn);
 for(let i=1;i<=12;i++)$('lb'+i).onclick=()=>{const L=lamps.find(l=>l.i===i);if(L)setLamp(L,!L.on)};
@@ -516,6 +621,7 @@ $('vTeach').onclick=()=>setView('teach');
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 let fly=null;
 function flyTo(cx,cy){
+  if(doorTimer){clearTimeout(doorTimer);doorTimer=null}   // ダブルクリックなら扉は動かさず寄るだけ
   const r=renderer.domElement.getBoundingClientRect();
   ndc.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);
   ray.setFromCamera(ndc,camera);
@@ -530,7 +636,7 @@ function flyTo(cx,cy){
 renderer.domElement.addEventListener('dblclick',e=>{if(!pickSwitchHit(e.clientX,e.clientY))flyTo(e.clientX,e.clientY)});
 let downAt=null;
 renderer.domElement.addEventListener('pointerdown',e=>{downAt={x:e.clientX,y:e.clientY,t:e.timeStamp}});
-renderer.domElement.addEventListener('pointerup',e=>{if(!downAt||document.body.classList.contains('pen'))return;const d=Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y),dt=e.timeStamp-downAt.t;downAt=null;if(d<6&&dt<400)pickSwitch(e.clientX,e.clientY)});
+renderer.domElement.addEventListener('pointerup',e=>{if(!downAt||document.body.classList.contains('pen'))return;const d=Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y),dt=e.timeStamp-downAt.t;downAt=null;if(d<6&&dt<400&&!pickSwitch(e.clientX,e.clientY))pickDoor(e.clientX,e.clientY)});
 function pickSwitchHit(cx,cy){if(!fx.switchRoot)return false;const r=renderer.domElement.getBoundingClientRect();ndc.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);const h=ray.intersectObjects(scene.children,true).filter(h=>h.object.visible&&!h.object.userData.fx&&!/Glass/.test(h.object.name));return !!(h.length&&h[0].object.userData.switchPart)}
 // ダブルタップは「1本指で、ほとんど動かさず、短く」2回トントンしたときだけ。
 // (ピンチで2本の指が離れたのをダブルタップと間違えないように)
@@ -568,6 +674,10 @@ addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>keys.clear());
 function stepWalk(){
+  if(joy.m>0.04){const f=new THREE.Vector3();camera.getWorldDirection(f);f.y=0;
+    if(f.lengthSq()>1e-6){f.normalize();const rt=new THREE.Vector3(-f.z,0,f.x);
+      const v=f.multiplyScalar(-joy.y).add(rt.multiplyScalar(joy.x)).multiplyScalar(0.045);   // 倒しきると約2.7m/秒
+      camera.position.add(v);controls.target.add(v);fly=null}}
   if(!keys.size)return;
   const f=new THREE.Vector3();camera.getWorldDirection(f);f.y=0;if(f.lengthSq()<1e-6)return;f.normalize();
   const rt=new THREE.Vector3(-f.z,0,f.x);const v=new THREE.Vector3();
@@ -596,21 +706,24 @@ $('uiTog').onclick=()=>{const h=document.body.classList.toggle('noui');const b=$
 const ink=$('ink'),ictx=ink.getContext('2d');
 let photo=false,pen=false,strokes=[],cur=null,camKey='';
 const msg=t=>{$('pmsg').textContent=t};
-function sizeInk(){const d=Math.min(devicePixelRatio,2);ink.width=innerWidth*d;ink.height=innerHeight*d;redrawInk()}
+function sizeInk(){const d=Math.min(devicePixelRatio,2);ink.width=VW()*d;ink.height=VH()*d;redrawInk()}
 addEventListener('resize',sizeInk);
 function redrawInk(){
-  const d=ink.width/innerWidth;ictx.clearRect(0,0,ink.width,ink.height);
+  const d=ink.width/VW();ictx.clearRect(0,0,ink.width,ink.height);
   ictx.lineCap=ictx.lineJoin='round';ictx.strokeStyle='#e0201b';ictx.lineWidth=4*d;
   for(const s of strokes.concat(cur?[cur]:[])){if(s.pts.length<1)continue;ictx.beginPath();s.pts.forEach(([x,y],i)=>i?ictx.lineTo(x*d,y*d):ictx.moveTo(x*d,y*d));if(s.pts.length===1)ictx.lineTo(s.pts[0][0]*d+0.1,s.pts[0][1]*d);ictx.stroke()}
 }
 // 画面の点 -> 床の上の位置 (最初に当たった物の真下)。部屋の外は null
 const fray=new THREE.Raycaster(),fn=new THREE.Vector2(),floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 function floorAt(cx,cy){
-  fn.set(cx/innerWidth*2-1,-cy/innerHeight*2+1);fray.setFromCamera(fn,camera);
+  fn.set(cx/VW()*2-1,-cy/VH()*2+1);fray.setFromCamera(fn,camera);
   let p=null;
   const hits=fray.intersectObjects(scene.children,true).filter(h=>h.object.visible&&h.object!==backdrop&&h.object!==ground&&!h.object.userData.fx&&!routeObjs.includes(h.object)&&!/Glass|Ceiling/.test(h.object.name+' '+(h.object.parent&&h.object.parent.name)));
   if(hits.length)p=hits[0].point.clone();else{p=new THREE.Vector3();if(!fray.ray.intersectPlane(floorPlane,p))return null}
-  if(Math.abs(p.x)>4.45||Math.abs(p.z)>3.95)return null;
+  const inRoom=Math.abs(p.x)<=4.45&&Math.abs(p.z)<=3.95;
+  const inHall=p.x>HALL.x0+0.05&&p.x<HALL.x1&&p.z>HALL.z0+0.05&&p.z<HALL.z1-0.05;
+  const inDoor=p.z<-3.9&&p.z>-4.25&&DOOR_X.some(x=>Math.abs(p.x-x)<0.45);
+  if(!inRoom&&!inHall&&!inDoor)return null;
   return[p.x,p.z];
 }
 // ルート = 床に当たった点が一番多い線
@@ -736,9 +849,79 @@ function stepMoodFx(dt){
     const L=lamps.find(l=>l.i===ALWAYS);if(L&&!L.busy){const j=Math.random()<0.015?0.55:1;lampLook(L,j*(0.97+0.03*Math.sin(t*50)))}}
   stepLamps(dt);
 }
+
+// ==== 全画面（PC・スマホ）+ スマホは横画面固定 + 左下ジョイスティック ====
+// 回転した疑似全画面のとき、ページの「縦横」は画面と入れ替わる
+function VW(){return document.body.classList.contains('rot')?innerHeight:innerWidth}
+function VH(){return document.body.classList.contains('rot')?innerWidth:innerHeight}
+const IS_PHONE=(()=>{if(/[?&]phone\b/.test(location.search))return true;
+  const ua=navigator.userAgent,d=navigator.userAgentData;
+  if(/iPhone|iPod|Windows Phone|Android.+Mobile/i.test(ua))return true;
+  if(d&&d.mobile)return true;
+  return matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches&&Math.min(screen.width,screen.height)<=600})();
+document.body.classList.toggle('phone',IS_PHONE);
+const docEl=document.documentElement;
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
+const fsOK=()=>!!(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!!(docEl.requestFullscreen||docEl.webkitRequestFullscreen);
+let fsOn=false,locked=false,realFs=false,fsPending=false,toastT=0;
+function toast(t,ms=4500){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),ms)}
+// 縦持ちのまま回転して見せる (iPhone など、向きを固定できないとき)
+const origRect=Element.prototype.getBoundingClientRect;
+function rotRect(){const r=origRect.call(this);return new DOMRect(r.top,innerWidth-r.right,r.height,r.width)}
+function applyRot(){
+  const b=document.body,want=IS_PHONE&&fsOn&&!fsPending&&!locked&&innerHeight>innerWidth;
+  if(want){b.classList.add('rot');b.style.width=innerHeight+'px';b.style.height=innerWidth+'px';b.style.transform=`translateX(${innerWidth}px) rotate(90deg)`;Element.prototype.getBoundingClientRect=rotRect}
+  else if(b.classList.contains('rot')){b.classList.remove('rot');b.style.width=b.style.height=b.style.transform='';Element.prototype.getBoundingClientRect=origRect}
+  else return;
+  requestAnimationFrame(()=>{resize();dispatchEvent(new Event('resize'))});
+}
+// 回転中は指の位置もページの向きに直す (視点ドラッグ・ダブルタップ・赤ペン・扉のタップがずれないように)
+const remap=e=>{if(!document.body.classList.contains('rot')||e.__rot)return;const lx=e.clientY,ly=innerWidth-e.clientX;
+  for(const [k,v] of [['clientX',lx],['clientY',ly],['pageX',lx],['pageY',ly],['x',lx],['y',ly]])Object.defineProperty(e,k,{value:v,configurable:true});e.__rot=1};
+for(const t of ['pointerdown','pointermove','pointerup','pointercancel','click','dblclick','contextmenu','wheel','mousedown','mousemove','mouseup'])addEventListener(t,remap,{capture:true,passive:true});
+addEventListener('resize',applyRot);
+screen.orientation&&screen.orientation.addEventListener&&screen.orientation.addEventListener('change',applyRot);
+function setFsUI(){const b=document.body;b.classList.toggle('fs',fsOn);b.classList.toggle('fsPhone',fsOn&&IS_PHONE);
+  const B=$('fsBtn');B.setAttribute('aria-pressed',fsOn);B.textContent=fsOn?(IS_PHONE?'縦画面に戻す':'全画面をやめる'):'全画面';
+  applyRot();requestAnimationFrame(()=>{resize();dispatchEvent(new Event('resize'))})}
+function enterFs(){
+  fsOn=true;locked=false;realFs=false;fsPending=true;setFsUI();
+  let req=null;   // 全画面の要求は押した瞬間に出す (ブラウザの決まり)
+  if(fsOK()){try{req=docEl.requestFullscreen?docEl.requestFullscreen({navigationUI:'hide'}):docEl.webkitRequestFullscreen()}catch{}}
+  (async()=>{
+    if(req){try{await req;realFs=!!fsEl()}catch{}}else realFs=!!fsEl();
+    if(fsOn&&IS_PHONE&&screen.orientation&&screen.orientation.lock){try{await screen.orientation.lock('landscape');locked=true}catch{}}
+    fsPending=false;if(!fsOn)return;applyRot();
+    if(IS_PHONE&&!locked)toast(realFs?'この端末では向きを固定できないので、画面を回して横向きにしました。':'このブラウザ（iPhone の Safari など）は本物の全画面と向きの固定ができないので、画面を回して横向きにしました。ホーム画面に追加して開くと、上のバーも消えます。',6500);
+    else if(!realFs&&!IS_PHONE)toast('この画面では全画面にできないので、説明の札だけしまいました。');
+  })();
+}
+async function exitFs(){
+  fsOn=false;fsPending=false;
+  if(locked&&screen.orientation&&screen.orientation.unlock){try{screen.orientation.unlock()}catch{}}
+  locked=false;realFs=false;
+  if(fsEl()){try{await (document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen())}catch{}}
+  joyReset();setFsUI();
+}
+$('fsBtn').onclick=()=>{fsOn?exitFs():enterFs()};
+// 戻るボタンや Esc で全画面が解けたときも、ボタンの状態をそろえる
+const onFsChange=()=>{if(fsOn&&realFs&&!fsEl())exitFs()};
+document.addEventListener('fullscreenchange',onFsChange);document.addEventListener('webkitfullscreenchange',onFsChange);
+addEventListener('keydown',e=>{if(e.code==='KeyF'&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!photo)$('fsBtn').click()});
+// ジョイスティック：触れた所が中心。上に倒すと前へ、左右で横歩き
+const joy={x:0,y:0,m:0,id:null,ox:0,oy:0},JR=46,jel=$('joy'),knob=jel.querySelector('i');
+function joyReset(){joy.x=joy.y=joy.m=0;joy.id=null;jel.classList.remove('on');knob.style.transform=''}
+jel.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(joy.id!==null)return;joy.id=e.pointerId;jel.setPointerCapture(e.pointerId);jel.classList.add('on');
+  const r=jel.getBoundingClientRect();joy.ox=r.left+r.width/2;joy.oy=r.top+r.height/2;joyMove(e)});
+function joyMove(e){if(e.pointerId!==joy.id)return;let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;const d=Math.hypot(dx,dy);if(d>JR){dx*=JR/d;dy*=JR/d}
+  knob.style.transform=`translate(${dx}px,${dy}px)`;joy.x=dx/JR;joy.y=dy/JR;const m=Math.min(1,d/JR);joy.m=m;
+  const k=m<0.15?0:Math.pow((m-0.15)/0.85,1.4)/Math.max(m,1e-6);joy.x*=k;joy.y*=k;joy.m=Math.hypot(joy.x,joy.y)}   // 中心付近は遊び、ゆっくり〜速くを滑らかに
+jel.addEventListener('pointermove',joyMove);
+for(const t of ['pointerup','pointercancel','lostpointercapture'])jel.addEventListener(t,e=>{if(e.pointerId===joy.id)joyReset()});
+addEventListener('blur',joyReset);
 if(location.search.includes('debug'))window.__v={scene,lamps,fx,MODES,camera,controls};
 let lastT=performance.now();
-renderer.setAnimationLoop(()=>{const now=performance.now(),dt=Math.min(0.1,(now-lastT)/1000);lastT=now;stepFly();stepWalk();stepWalkRoute(dt);stepMoodFx(dt);
+renderer.setAnimationLoop(()=>{const now=performance.now(),dt=Math.min(0.1,(now-lastT)/1000);lastT=now;stepFly();stepWalk();stepWalkRoute(dt);stepMoodFx(dt);stepDoors(dt);
   if(photo&&!pen&&strokes.length&&camSig()!==camKey){strokes=[];redrawInk()}
   // 寄るほど near を小さく (近くでも欠けず、遠くでもちらつかない)
   const d=camera.position.distanceTo(controls.target);const nr=Math.min(0.05,Math.max(0.004,d*0.04));
