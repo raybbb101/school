@@ -73,6 +73,26 @@ body.photo #pmsg{display:block}
 #codeBox textarea{width:100%;height:110px;font:12px/1.4 ui-monospace,monospace;background:transparent;color:var(--ink);border:1px solid rgba(0,0,0,.2);border-radius:8px}
 #codeBox div{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 #codeBox button{min-height:40px;padding:0 12px;border:0;border-radius:10px;background:var(--acc);color:#fff;font:inherit;cursor:pointer}
+
+/* ==== 全画面 / スマホのジョイスティック ==== */
+#fsBtn{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 54px);z-index:20;min-width:44px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.12);transition:opacity .2s}
+#fsBtn[aria-pressed=true]{background:var(--acc);color:#fff}
+#fsBtn:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+body.noui #fsBtn{opacity:.35}body.noui #fsBtn:hover,body.noui #fsBtn:focus-visible{opacity:.9}
+body.fs .tag,body.fs .hint{display:none}
+body.rot{position:fixed;left:0;top:0;transform-origin:0 0}
+.joy{display:none;position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));z-index:15;width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.55);box-shadow:0 4px 18px rgba(0,0,0,.25);backdrop-filter:blur(4px);touch-action:none;user-select:none;-webkit-user-select:none}
+.joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.3);transition:transform .12s}
+.joy.on i{transition:none}
+.joy b{position:absolute;inset:-22px 0 auto 0;text-align:center;font-size:12px;font-weight:400;color:#fff;text-shadow:0 1px 3px #000;opacity:.8}
+body.fsPhone .joy{display:block}
+body.fsPhone.pen .joy{display:none}
+body.fsPhone .bar,body.fsPhone .pbar{left:calc(max(18px,env(safe-area-inset-left)) + 146px);right:calc(max(12px,env(safe-area-inset-right)) + 66px);transform:none;width:auto;max-width:none;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding:6px}
+body.fsPhone .bar button,body.fsPhone .pbar button{flex:none;white-space:nowrap;min-height:40px}
+body.fsPhone .seg{flex:none}
+body.fsPhone .lbar{left:auto;right:calc(max(12px,env(safe-area-inset-right)) + 66px);transform:none}
+#toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);z-index:30;background:var(--card);backdrop-filter:blur(8px);padding:10px 16px;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.18);font-size:14px;max-width:min(520px,calc(100% - 28px));text-align:center;opacity:0;pointer-events:none;transition:opacity .3s}
+#toast.show{opacity:1}
 @media(max-width:600px){.hint{display:none}.tag h1{font-size:19px}.bar button{padding:0 10px;font-size:14px}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
@@ -117,6 +137,9 @@ body.photo #pmsg{display:block}
   <button id="pExit">写真モードを終わる</button>
 </nav>
 <div id="codeBox" role="dialog" aria-label="ルートコード"><p style="margin:0 0 6px;font-size:14px">この欄の文字をコピーして、チャットで Claude に貼り付けてください。</p><textarea id="codeText" readonly></textarea><div><button id="codeCopy">コピー</button><button id="codeClose">閉じる</button></div></div>
+<button id="fsBtn" aria-pressed="false">全画面</button>
+<div class="joy" id="joy" aria-label="歩くためのジョイスティック"><i></i><b>歩く</b></div>
+<div id="toast" role="status"></div>
 <button id="uiTog" aria-pressed="false" aria-label="バーを隠す">隠す</button>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -582,7 +605,7 @@ $('mBlue').onclick=()=>setMode('blue');
 $('vSwitch').onclick=()=>setView('switch');
 $('vHall').onclick=()=>setView('hall');
 $('vDoor').onclick=()=>setView('door');
-const placeLbar=()=>{const b=document.querySelector('.bar').getBoundingClientRect();$('lbar').style.bottom=(innerHeight-b.top+8)+'px'};addEventListener('resize',placeLbar);
+const placeLbar=()=>{const b=document.querySelector('.bar').getBoundingClientRect();$('lbar').style.bottom=(VH()-b.top+8)+'px'};addEventListener('resize',placeLbar);
 $('tLights').onclick=e=>{const on=document.body.classList.toggle('lights');e.currentTarget.setAttribute('aria-pressed',on);placeLbar()};
 $('lbAll').onclick=()=>setAll(!masterOn);
 for(let i=1;i<=12;i++)$('lb'+i).onclick=()=>{const L=lamps.find(l=>l.i===i);if(L)setLamp(L,!L.on)};
@@ -651,6 +674,10 @@ addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>keys.clear());
 function stepWalk(){
+  if(joy.m>0.04){const f=new THREE.Vector3();camera.getWorldDirection(f);f.y=0;
+    if(f.lengthSq()>1e-6){f.normalize();const rt=new THREE.Vector3(-f.z,0,f.x);
+      const v=f.multiplyScalar(-joy.y).add(rt.multiplyScalar(joy.x)).multiplyScalar(0.045);   // 倒しきると約2.7m/秒
+      camera.position.add(v);controls.target.add(v);fly=null}}
   if(!keys.size)return;
   const f=new THREE.Vector3();camera.getWorldDirection(f);f.y=0;if(f.lengthSq()<1e-6)return;f.normalize();
   const rt=new THREE.Vector3(-f.z,0,f.x);const v=new THREE.Vector3();
@@ -679,17 +706,17 @@ $('uiTog').onclick=()=>{const h=document.body.classList.toggle('noui');const b=$
 const ink=$('ink'),ictx=ink.getContext('2d');
 let photo=false,pen=false,strokes=[],cur=null,camKey='';
 const msg=t=>{$('pmsg').textContent=t};
-function sizeInk(){const d=Math.min(devicePixelRatio,2);ink.width=innerWidth*d;ink.height=innerHeight*d;redrawInk()}
+function sizeInk(){const d=Math.min(devicePixelRatio,2);ink.width=VW()*d;ink.height=VH()*d;redrawInk()}
 addEventListener('resize',sizeInk);
 function redrawInk(){
-  const d=ink.width/innerWidth;ictx.clearRect(0,0,ink.width,ink.height);
+  const d=ink.width/VW();ictx.clearRect(0,0,ink.width,ink.height);
   ictx.lineCap=ictx.lineJoin='round';ictx.strokeStyle='#e0201b';ictx.lineWidth=4*d;
   for(const s of strokes.concat(cur?[cur]:[])){if(s.pts.length<1)continue;ictx.beginPath();s.pts.forEach(([x,y],i)=>i?ictx.lineTo(x*d,y*d):ictx.moveTo(x*d,y*d));if(s.pts.length===1)ictx.lineTo(s.pts[0][0]*d+0.1,s.pts[0][1]*d);ictx.stroke()}
 }
 // 画面の点 -> 床の上の位置 (最初に当たった物の真下)。部屋の外は null
 const fray=new THREE.Raycaster(),fn=new THREE.Vector2(),floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 function floorAt(cx,cy){
-  fn.set(cx/innerWidth*2-1,-cy/innerHeight*2+1);fray.setFromCamera(fn,camera);
+  fn.set(cx/VW()*2-1,-cy/VH()*2+1);fray.setFromCamera(fn,camera);
   let p=null;
   const hits=fray.intersectObjects(scene.children,true).filter(h=>h.object.visible&&h.object!==backdrop&&h.object!==ground&&!h.object.userData.fx&&!routeObjs.includes(h.object)&&!/Glass|Ceiling/.test(h.object.name+' '+(h.object.parent&&h.object.parent.name)));
   if(hits.length)p=hits[0].point.clone();else{p=new THREE.Vector3();if(!fray.ray.intersectPlane(floorPlane,p))return null}
@@ -822,6 +849,76 @@ function stepMoodFx(dt){
     const L=lamps.find(l=>l.i===ALWAYS);if(L&&!L.busy){const j=Math.random()<0.015?0.55:1;lampLook(L,j*(0.97+0.03*Math.sin(t*50)))}}
   stepLamps(dt);
 }
+
+// ==== 全画面（PC・スマホ）+ スマホは横画面固定 + 左下ジョイスティック ====
+// 回転した疑似全画面のとき、ページの「縦横」は画面と入れ替わる
+function VW(){return document.body.classList.contains('rot')?innerHeight:innerWidth}
+function VH(){return document.body.classList.contains('rot')?innerWidth:innerHeight}
+const IS_PHONE=(()=>{if(/[?&]phone\b/.test(location.search))return true;
+  const ua=navigator.userAgent,d=navigator.userAgentData;
+  if(/iPhone|iPod|Windows Phone|Android.+Mobile/i.test(ua))return true;
+  if(d&&d.mobile)return true;
+  return matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches&&Math.min(screen.width,screen.height)<=600})();
+document.body.classList.toggle('phone',IS_PHONE);
+const docEl=document.documentElement;
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
+const fsOK=()=>!!(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!!(docEl.requestFullscreen||docEl.webkitRequestFullscreen);
+let fsOn=false,locked=false,realFs=false,fsPending=false,toastT=0;
+function toast(t,ms=4500){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),ms)}
+// 縦持ちのまま回転して見せる (iPhone など、向きを固定できないとき)
+const origRect=Element.prototype.getBoundingClientRect;
+function rotRect(){const r=origRect.call(this);return new DOMRect(r.top,innerWidth-r.right,r.height,r.width)}
+function applyRot(){
+  const b=document.body,want=IS_PHONE&&fsOn&&!fsPending&&!locked&&innerHeight>innerWidth;
+  if(want){b.classList.add('rot');b.style.width=innerHeight+'px';b.style.height=innerWidth+'px';b.style.transform=`translateX(${innerWidth}px) rotate(90deg)`;Element.prototype.getBoundingClientRect=rotRect}
+  else if(b.classList.contains('rot')){b.classList.remove('rot');b.style.width=b.style.height=b.style.transform='';Element.prototype.getBoundingClientRect=origRect}
+  else return;
+  requestAnimationFrame(()=>{resize();dispatchEvent(new Event('resize'))});
+}
+// 回転中は指の位置もページの向きに直す (視点ドラッグ・ダブルタップ・赤ペン・扉のタップがずれないように)
+const remap=e=>{if(!document.body.classList.contains('rot')||e.__rot)return;const lx=e.clientY,ly=innerWidth-e.clientX;
+  for(const [k,v] of [['clientX',lx],['clientY',ly],['pageX',lx],['pageY',ly],['x',lx],['y',ly]])Object.defineProperty(e,k,{value:v,configurable:true});e.__rot=1};
+for(const t of ['pointerdown','pointermove','pointerup','pointercancel','click','dblclick','contextmenu','wheel','mousedown','mousemove','mouseup'])addEventListener(t,remap,{capture:true,passive:true});
+addEventListener('resize',applyRot);
+screen.orientation&&screen.orientation.addEventListener&&screen.orientation.addEventListener('change',applyRot);
+function setFsUI(){const b=document.body;b.classList.toggle('fs',fsOn);b.classList.toggle('fsPhone',fsOn&&IS_PHONE);
+  const B=$('fsBtn');B.setAttribute('aria-pressed',fsOn);B.textContent=fsOn?(IS_PHONE?'縦画面に戻す':'全画面をやめる'):'全画面';
+  applyRot();requestAnimationFrame(()=>{resize();dispatchEvent(new Event('resize'))})}
+function enterFs(){
+  fsOn=true;locked=false;realFs=false;fsPending=true;setFsUI();
+  let req=null;   // 全画面の要求は押した瞬間に出す (ブラウザの決まり)
+  if(fsOK()){try{req=docEl.requestFullscreen?docEl.requestFullscreen({navigationUI:'hide'}):docEl.webkitRequestFullscreen()}catch{}}
+  (async()=>{
+    if(req){try{await req;realFs=!!fsEl()}catch{}}else realFs=!!fsEl();
+    if(fsOn&&IS_PHONE&&screen.orientation&&screen.orientation.lock){try{await screen.orientation.lock('landscape');locked=true}catch{}}
+    fsPending=false;if(!fsOn)return;applyRot();
+    if(IS_PHONE&&!locked)toast(realFs?'この端末では向きを固定できないので、画面を回して横向きにしました。':'このブラウザ（iPhone の Safari など）は本物の全画面と向きの固定ができないので、画面を回して横向きにしました。ホーム画面に追加して開くと、上のバーも消えます。',6500);
+    else if(!realFs&&!IS_PHONE)toast('この画面では全画面にできないので、説明の札だけしまいました。');
+  })();
+}
+async function exitFs(){
+  fsOn=false;fsPending=false;
+  if(locked&&screen.orientation&&screen.orientation.unlock){try{screen.orientation.unlock()}catch{}}
+  locked=false;realFs=false;
+  if(fsEl()){try{await (document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen())}catch{}}
+  joyReset();setFsUI();
+}
+$('fsBtn').onclick=()=>{fsOn?exitFs():enterFs()};
+// 戻るボタンや Esc で全画面が解けたときも、ボタンの状態をそろえる
+const onFsChange=()=>{if(fsOn&&realFs&&!fsEl())exitFs()};
+document.addEventListener('fullscreenchange',onFsChange);document.addEventListener('webkitfullscreenchange',onFsChange);
+addEventListener('keydown',e=>{if(e.code==='KeyF'&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!photo)$('fsBtn').click()});
+// ジョイスティック：触れた所が中心。上に倒すと前へ、左右で横歩き
+const joy={x:0,y:0,m:0,id:null,ox:0,oy:0},JR=46,jel=$('joy'),knob=jel.querySelector('i');
+function joyReset(){joy.x=joy.y=joy.m=0;joy.id=null;jel.classList.remove('on');knob.style.transform=''}
+jel.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(joy.id!==null)return;joy.id=e.pointerId;jel.setPointerCapture(e.pointerId);jel.classList.add('on');
+  const r=jel.getBoundingClientRect();joy.ox=r.left+r.width/2;joy.oy=r.top+r.height/2;joyMove(e)});
+function joyMove(e){if(e.pointerId!==joy.id)return;let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;const d=Math.hypot(dx,dy);if(d>JR){dx*=JR/d;dy*=JR/d}
+  knob.style.transform=`translate(${dx}px,${dy}px)`;joy.x=dx/JR;joy.y=dy/JR;const m=Math.min(1,d/JR);joy.m=m;
+  const k=m<0.15?0:Math.pow((m-0.15)/0.85,1.4)/Math.max(m,1e-6);joy.x*=k;joy.y*=k;joy.m=Math.hypot(joy.x,joy.y)}   // 中心付近は遊び、ゆっくり〜速くを滑らかに
+jel.addEventListener('pointermove',joyMove);
+for(const t of ['pointerup','pointercancel','lostpointercapture'])jel.addEventListener(t,e=>{if(e.pointerId===joy.id)joyReset()});
+addEventListener('blur',joyReset);
 if(location.search.includes('debug'))window.__v={scene,lamps,fx,MODES,camera,controls};
 let lastT=performance.now();
 renderer.setAnimationLoop(()=>{const now=performance.now(),dt=Math.min(0.1,(now-lastT)/1000);lastT=now;stepFly();stepWalk();stepWalkRoute(dt);stepMoodFx(dt);stepDoors(dt);
