@@ -63,6 +63,7 @@ OPEN_DX = 1.02
 NORTH_GAP = (7.20, 11.20)
 SOLID_N = [(-8.30, -6.70)]     # 北の壁で窓を入れない所 (消火栓)
 SINK_X = (-1.80, 1.80)
+CLASS_PLATE = "1年1組"         # 教室札 (2 階の廊下は corridor_2f.py が "2年1組" に変える)
 FUTURE = {                     # 名前: (x0, x1, y0, y1)
     "FutureRoom_West": (-14.05, -4.825, -4.15, CY0),
     "FutureRoom_East": (4.825, 13.55, -4.15, CY0),
@@ -520,7 +521,7 @@ def build_classroom_side(B):
     ub(p, px - 0.008, px + 0.008, y + 0.42, y + 0.43, 2.33, 2.49, 'alu', bevel=0.002)
     for side in ('+X', '-X'):
         sx = 1 if side == '+X' else -1
-        text(p, "1年1組", 0.085, 'ink', face_matrix((px + sx * 0.0065, y + 0.225, 2.41), side))
+        text(p, CLASS_PLATE, 0.085, 'ink', face_matrix((px + sx * 0.0065, y + 0.225, 2.41), side))
     B.done("Corridor_S_ClassPlate", p)
 
 def build_doors(B):
