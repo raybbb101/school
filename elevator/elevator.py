@@ -14,6 +14,7 @@
   Elevator_HallDoor_1F_L .. 乗り場の戸。同じく open_dx
   Elevator_Btn_*            ボタン。カスタムプロパティ elev_btn = "call1" "call2" "car1" "car2" "open" "close" "alarm"
   Elevator_Ind_<1F|2F|Car>_<1|2|Up|Down>   表示器の数字と矢印 (今いる階だけ見せる)
+  Elevator_Ind_Car_B01..B18 かごの表示器の地下の階 (ビューアのホラーモードの演出用。実際の地下は無い)
 Blender の中では、Elevator_Car と戸にキーフレーム (1 階で戸が開く -> 閉まる -> 2 階へ -> 開く) が付いている。
 
 ここの build_elevator() は ../corridor_2f/school_2f.py から呼ぶ。単体では:
@@ -250,6 +251,9 @@ def build_car(B):
     B.done("Elevator_Car_IndBox", p, (0, 0, 0), car)
     for d in ("1", "2"):
         text_obj(B, f"Elevator_Ind_Car_{d}", d, 0.07, 'led', cr.face_matrix((0.04, y0 + 0.0065, 2.21), '+Y'), parent=car)
+    # ホラー用: 地下の階 (B1..B18) の表示 (普段は隠れている)
+    for k in range(1, 19):
+        text_obj(B, f"Elevator_Ind_Car_B{k:02d}", f"B{k}", 0.06, 'led', cr.face_matrix((0.04, y0 + 0.0065, 2.21), '+Y'), parent=car)
     text_obj(B, "Elevator_Ind_Car_Up", "▲", 0.045, 'led', cr.face_matrix((-0.05, y0 + 0.0065, 2.21), '+Y'), parent=car)
     text_obj(B, "Elevator_Ind_Car_Down", "▼", 0.045, 'led', cr.face_matrix((-0.05, y0 + 0.0065, 2.21), '+Y'), parent=car)
     # かごの戸 (2 枚)

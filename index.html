@@ -93,6 +93,8 @@ body.fsPhone .seg{flex:none}
 body.fsPhone .lbar{left:auto;right:calc(max(12px,env(safe-area-inset-right)) + 66px);transform:none}
 #toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);z-index:30;background:var(--card);backdrop-filter:blur(8px);padding:10px 16px;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.18);font-size:14px;max-width:min(520px,calc(100% - 28px));text-align:center;opacity:0;pointer-events:none;transition:opacity .3s}
 #toast.show{opacity:1}
+#floorTag{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(14px,env(safe-area-inset-top)) + 54px);z-index:12;background:var(--card);backdrop-filter:blur(8px);padding:6px 16px;border-radius:999px;font-size:15px;font-weight:700;letter-spacing:.04em;box-shadow:0 4px 18px rgba(0,0,0,.15);pointer-events:none;white-space:nowrap}
+#floorTag[hidden]{display:none}
 @media(min-width:700px){.bar{max-width:calc(100vw - 200px)}}
 @media(max-width:600px){.hint{display:none}.tag h1{font-size:19px}.bar button{padding:0 10px;font-size:14px}}
 </style>
@@ -102,7 +104,7 @@ body.fsPhone .lbar{left:auto;right:calc(max(12px,env(safe-area-inset-right)) + 6
 <div id="stage"></div>
 <div id="load"><div id="loadText">教室を読み込み中…</div></div>
 <div class="tag"><h1>教室・廊下・階段</h1><p>9.0m × 8.0m × 天井高 3.0m ・ 生徒用の机と椅子 36組</p><p>机 650×450mm 高さ700mm ・ 椅子 座面高420mm</p><p>黒板 3600×1200mm ・ 教卓 ・ 掛け時計 ・ 天井エアコン2台 ・ 蛍光灯12台（入口横のスイッチで点灯）</p><p>廊下 幅2.7m・長さ32m ・ 木の引き戸2枚 ・ 手洗い場 ・ 消火栓 ・ 将来の部屋の空き（コンクリートの床）</p><p>階段（1階⇔2階・歩いて上れる）・ 2階の廊下（2年1組）・ エレベーター（ボタンで1階⇔2階）</p><p id="modeNote">昼モード：やわらかい日差し</p></div>
-<div class="hint">ドラッグで回転 ・ ホイール/ピンチでズーム ・ 右ドラッグ/2本指で移動 ・ <b>見たい物をダブルクリック（ダブルタップ）でそこへ寄る</b> ・ WASD/矢印キーで歩く ・ <b>入口の横の照明スイッチは近づいてクリックで押せます</b> ・ <b>教室の扉はクリック（タップ）で開け閉め</b> ・ <b>階段は歩くとそのまま上り下りできます</b> ・ <b>エレベーターはボタンをクリックで呼んで、中の「1」「2」で移動</b>。ここはリアルタイム表示の簡易版で、写真品質の絵は Blender の Cycles レンダーで作ります。</div>
+<div class="hint">ドラッグで回転 ・ ホイール/ピンチでズーム ・ 右ドラッグ/2本指で移動 ・ <b>見たい物をダブルクリック（ダブルタップ）でそこへ寄る</b> ・ WASD/矢印キーで歩く ・ <b>入口の横の照明スイッチは近づいてクリックで押せます</b> ・ <b>教室の扉はクリック（タップ）で開け閉め</b> ・ <b>階段は歩くとそのまま上り下りできます</b> ・ <b>エレベーターはボタンをクリックで呼んで、中の「1」「2」で移動</b>（ホラーモードのエレベーターには気をつけて…）・ 画面の上に今いる階が出ます。ここはリアルタイム表示の簡易版で、写真品質の絵は Blender の Cycles レンダーで作ります。</div>
 <nav class="bar" aria-label="視点とモード">
   <span class="seg" role="group" aria-label="時間帯"><button id="mDay" aria-pressed="true">昼</button><button id="mDusk" aria-pressed="false">黄昏</button><button id="mHorror" aria-pressed="false">ホラー</button><button id="mBlue" aria-pressed="false">水色</button></span>
   <button id="vOut" aria-pressed="true">外から見る</button>
@@ -145,6 +147,7 @@ body.fsPhone .lbar{left:auto;right:calc(max(12px,env(safe-area-inset-right)) + 6
 <button id="fsBtn" aria-pressed="false">全画面</button>
 <div class="joy" id="joy" aria-label="歩くためのジョイスティック"><i></i><b>歩く</b></div>
 <div id="toast" role="status"></div>
+<div id="floorTag" role="status" hidden></div>
 <button id="uiTog" aria-pressed="false" aria-label="バーを隠す">隠す</button>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -259,7 +262,7 @@ function groupOf(n){
   if(/West/.test(n))return'west';
   return null;
 }
-let view='out',ceilAlways=false;
+let view='out',ceilAlways=false,insideNow=false;
 // 廊下 (three の座標: x はそのまま, z = -Blender の y)
 const HALL={x0:-14.05,x1:18.40,z0:-6.855,z1:-4.155};
 function updateWalls(){
@@ -270,7 +273,7 @@ function updateWalls(){
   const inHall2=inBand&&p.y>3.2&&p.y<6.2&&show2F;
   const inStair=p.x>14.05&&p.x<18.40&&p.z>-4.155&&p.z<0.67&&p.y>0&&p.y<6.2;
   const inCar=p.x>8.0&&p.x<10.4&&p.z>-9.135&&p.z<-6.855&&p.y>-1&&p.y<7.6;
-  const inside=inRoom||inHall||inHall2||inStair||inCar;
+  const inside=inRoom||inHall||inHall2||inStair||inCar;insideNow=inside;
   const hideCN=!inside&&p.z<HALL.z0-0.23;for(const o of groups.cnorth)o.visible=!hideCN;for(const o of groups.f2north)o.visible=!hideCN;
   const hideCW=!inside&&p.x<HALL.x0-0.23;for(const o of groups.cwest)o.visible=!hideCW;for(const o of groups.f2west)o.visible=!hideCW;
   const hideF2S=!inside&&p.z>-4.0+0.05;for(const o of groups.f2south)o.visible=!hideF2S;
@@ -677,6 +680,9 @@ function followFloor(o0){
 }
 
 // ---- エレベーター (Blender: elevator/elevator.py)
+const CAR_BOX={x0:8.45,x1:9.95,z0:-8.6,z1:-7.0};          // かごの中 (three の座標)
+const inCarXZ=p=>p.x>CAR_BOX.x0&&p.x<CAR_BOX.x1&&p.z>CAR_BOX.z0&&p.z<CAR_BOX.z1;
+const inCarNow=()=>{const p=camera.position;return inCarXZ(p)&&p.y>elev.carY-0.5&&p.y<elev.carY+3.0};
 function initElevator(root){
   root.traverse(o=>{
     const u=o.userData||{};
@@ -688,24 +694,52 @@ function initElevator(root){
         const arr=Array.isArray(m.material),ms=arr?m.material:[m.material];
         const out=ms.map(x=>{if(/^Elevator_Button/.test(x.name)){const c=x.clone();(elev.lamps[u.elev_btn]=elev.lamps[u.elev_btn]||[]).push(c);return c}return x});
         m.material=arr?out:out[0]})}
-    if(/^Elevator_Ind_(1F|2F|Car)_(1|2|Up|Down)$/.test(o.name))elev.inds.push(o);
+    if(/^Elevator_Ind_(1F|2F|Car)_(1|2|Up|Down|B\d\d)$/.test(o.name))elev.inds.push(o);
+    if(o.isMesh)for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m&&m.name==='Elevator_Light_Panel')elev.panelMat=m;
   });
   if(!elev.car)return;
   elev.light=new THREE.PointLight(0xfff2e0,1.4,2.6,2);elev.light.position.set(0,2.15,-0.8);elev.car.add(elev.light);
+  elev.red=new THREE.PointLight(0xff1808,0,7,2);elev.red.position.set(9.2,0,-5.6);scene.add(elev.red);
   setIndicators();
 }
 function lamp(k,on){for(const m of elev.lamps[k]||[]){m.emissive.set(on?0xff8a1a:0x000000);m.emissiveIntensity=on?1.6:0}}
-function chime(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const t=audioCtx.currentTime;
-  for(const [f,dt] of [[880,0],[698,0.32]]){const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t+dt);g.gain.exponentialRampToValueAtTime(0.18,t+dt+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+dt+0.9);o.connect(g).connect(audioCtx.destination);o.start(t+dt);o.stop(t+dt+1)}}catch(e){}}
+function lampsOff(){for(const k of ['call1','call2','car1','car2'])lamp(k,false)}
+function chime(detune=1){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const t=audioCtx.currentTime;
+  for(const [f,dt] of [[880,0],[698,0.32]]){const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=f*detune;g.gain.setValueAtTime(0.0001,t+dt);g.gain.exponentialRampToValueAtTime(0.18,t+dt+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+dt+0.9);o.connect(g).connect(audioCtx.destination);o.start(t+dt);o.stop(t+dt+1)}}catch(e){}}
+// ---- ホラーの音 (ガタン・ガタガタ・ドーン)
+function ac(){audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();return audioCtx}
+function noiseBuf(sec,fn){const a=ac(),n=Math.floor(a.sampleRate*sec),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=fn(i/a.sampleRate,i);return b}
+function thud(vol=0.6,freq=55){try{const a=ac(),t=a.currentTime;
+  const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(freq*2,t);o.frequency.exponentialRampToValueAtTime(freq*0.6,t+0.5);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.9);o.connect(g).connect(a.destination);o.start(t);o.stop(t+1);
+  const s=a.createBufferSource();s.buffer=noiseBuf(0.6,t2=>(Math.random()*2-1)*Math.exp(-t2*7));const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=700;const g2=a.createGain();g2.gain.value=vol*0.8;s.connect(f).connect(g2).connect(a.destination);s.start(t)}catch(e){}}
+function rattleStart(){try{const a=ac();
+  const s=a.createBufferSource();s.loop=true;
+  s.buffer=noiseBuf(1.5,(t,i)=>{const k=(t*23)%1;return (Math.random()*2-1)*(0.15+0.85*Math.exp(-k*30))*0.7+0.25*Math.sin(t*2*Math.PI*48)});   // カタカタ + 低いうなり
+  const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=420;f.Q.value=0.7;
+  const g=a.createGain();g.gain.value=0.0001;g.gain.exponentialRampToValueAtTime(0.5,a.currentTime+0.4);
+  s.connect(f).connect(g).connect(a.destination);s.start();elev.rattle={s,g}}catch(e){}}
+function rattleStop(){const r=elev.rattle;if(!r)return;try{const t=ac().currentTime;r.g.gain.cancelScheduledValues(t);r.g.gain.setValueAtTime(r.g.gain.value,t);r.g.gain.exponentialRampToValueAtTime(0.0001,t+0.15);r.s.stop(t+0.2)}catch(e){}elev.rattle=null}
+function whisper(){try{const a=ac(),t=a.currentTime;const s=a.createBufferSource();s.buffer=noiseBuf(3.2,t2=>(Math.random()*2-1)*Math.sin(Math.PI*t2/3.2)*(0.5+0.5*Math.sin(t2*9)));
+  const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;f.Q.value=3;const g=a.createGain();g.gain.value=0.12;s.connect(f).connect(g).connect(a.destination);s.start(t)}catch(e){}}
+
 function elevOpen(){elev.doorGoal=1;elev.hold=6.5}
+// 乗る: 中の操作盤のボタンを押した時、カメラがかごの外にいたら、かごの中に入れる
+function boardCar(){
+  if(inCarNow())return;
+  const y=elev.carY+1.55;camera.position.set(9.2,y,-8.15);controls.target.set(9.2,y-0.1,-6.6);fly=null;controls.update();
+}
 function elevPress(k){
+  if(elev.horror)return;                    // 落ちている間はボタンが効かない
   if(k==='alarm'){lamp(k,true);setTimeout(()=>lamp(k,false),1500);toast('ジリリリ…（非常ベル）');return}
   if(k==='open'){if(!elev.moving)elevOpen();return}
   if(k==='close'){if(!elev.moving){elev.doorGoal=0;elev.hold=0}return}
   const f=+k.slice(-1)-1;
+  if(k.startsWith('car'))boardCar();
   lamp(k,true);
-  if(!elev.moving&&elev.floor===f){elevOpen();setTimeout(()=>lamp(k,false),600);return}
+  if(!elev.moving&&elev.floor===f&&!(mode==='horror'&&k.startsWith('car'))){elevOpen();setTimeout(()=>lamp(k,false),600);return}
   if(!elev.queue.includes(f))elev.queue.push(f);
+  if(mode==='horror'&&k.startsWith('car'))elev.curse=true;   // ホラー: 中でボタンを押すと…
   if(elev.doorGoal===1)elev.hold=Math.min(elev.hold,1.2);   // 戸が開いていたら少ししてから閉めて動く
 }
 function pickElev(cx,cy){
@@ -718,12 +752,73 @@ function pickElev(cx,cy){
   elevPress(h[0].object.userData.elevBtn);
   return true;
 }
+// 表示器: disp = '1' '2' 'B01'..'B18' / 矢印
+function dispOf(y){if(y>-0.2)return y<1.6?'1':'2';const b=Math.min(18,Math.max(1,Math.ceil((-y-0.2)/3.2)));return 'B'+String(b).padStart(2,'0')}
 function setIndicators(){
-  const shown=elev.moving?(elev.carY<1.6?1:2):elev.floor+1;
-  for(const o of elev.inds){const k=o.name.split('_').pop();
-    o.visible=k==='Up'?(elev.moving&&elev.dir>0):k==='Down'?(elev.moving&&elev.dir<0):(+k===shown)}
+  const shown=elev.moving?dispOf(elev.carY):String(elev.floor+1);
+  const hallBlank=shown.startsWith('B');
+  const flick=elev.horror&&elev.horror.flick;
+  for(const o of elev.inds){const parts=o.name.split('_'),k=parts.pop(),where=parts.pop();
+    let v=k==='Up'?(elev.moving&&elev.dir>0):k==='Down'?(elev.moving&&elev.dir<0):(k===shown);
+    if(where!=='Car'&&hallBlank)v=false;
+    if(flick&&where==='Car'&&Math.random()<0.35)v=false;
+    o.visible=v}
 }
 const smooth=t=>t*t*(3-2*t);
+// ---- 乗っている人を一緒に動かす (かごの床からの高さを保つ)
+function moveCar(y){
+  const dy=y-elev.carY;elev.carY=y;elev.car.position.y=y;
+  if(elev.rider){camera.position.y+=dy;controls.target.y+=dy;fly=null}
+}
+// ---- ゆれ (カメラを毎フレーム少しずらす。前のずれは戻す)
+const shakeOff=new THREE.Vector3();
+function applyShake(amp){
+  camera.position.sub(shakeOff);
+  if(amp>0)shakeOff.set((Math.random()*2-1)*amp,(Math.random()*2-1)*amp*0.7,(Math.random()*2-1)*amp);else shakeOff.set(0,0,0);
+  camera.position.add(shakeOff);
+}
+function setCarLight(level,color=0xfff2e0){
+  if(elev.light){elev.light.color.set(color);elev.light.intensity=1.4*level}
+  if(elev.panelMat){elev.panelMat.emissiveIntensity=3*level;elev.panelMat.emissive.set(color)}
+}
+// ---- ホラー: 押した階へ行くはずが、急に地下18階まで落ちる
+//  0.0-1.3  ふつうに動き出す / 1.3 ガタン、灯りが点滅 / 1.6-6.2 落下 (B1..B18, ガタガタ, 揺れ)
+//  6.2 ドーン、真っ暗 / 8.2 赤い灯り、戸が勝手に開く (何も無い暗闇) / 12.0 戸が閉まる / 13.5-20.0 何事もなかったように上がる
+const B18=-18*3.2;
+function startHorror(f){
+  elev.horror={t:0,f,from:elev.carY,phase:0,flick:false};
+  elev.moving=true;elev.tf=f;elev.dir=ELEV_FLOORS[f]>elev.carY?1:-1;
+  rattleStart.started=false;
+}
+function stepHorror(dt){
+  const H=elev.horror;H.t+=dt;const t=H.t;
+  const to=ELEV_FLOORS[H.f];
+  if(t<1.3){                                  // ふつうに動き出す
+    moveCar(H.from+(to-H.from)*0.12*smooth(t/1.3));setCarLight(1);applyShake(0.002);
+  }else if(t<1.6){                            // ガタン
+    if(H.phase<1){H.phase=1;thud(0.7,70);H.y1=elev.carY}
+    H.flick=true;setCarLight(Math.random()<0.5?0.1:1);applyShake(0.05*(1.6-t)/0.3+0.01);
+  }else if(t<6.2){                            // 落ちる
+    if(H.phase<2){H.phase=2;rattleStart();elev.dir=-1}
+    const k=(t-1.6)/4.6;moveCar(H.y1+(B18-H.y1)*k*k);
+    H.flick=true;setCarLight(Math.random()<0.25?0.05:(Math.random()<0.5?0.5:1));applyShake(0.012+0.03*k);
+  }else if(t<8.2){                            // ドーン → 真っ暗
+    if(H.phase<3){H.phase=3;moveCar(B18);rattleStop();thud(1.0,40);H.flick=false}
+    setCarLight(0);applyShake(Math.max(0,0.08*(1-(t-6.2)/0.6)));
+  }else if(t<12.0){                           // 赤い灯り、戸が開いて暗闇
+    if(H.phase<4){H.phase=4;elev.dir=0;elev.doorGoal=1;elev.hold=99;whisper();elev.red.position.y=B18+1.4;toast('…地下18階？',3000)}
+    setCarLight(0.35+0.1*Math.sin(t*7),0xff3020);elev.red.intensity=0.6+0.4*Math.random();applyShake(0);
+  }else if(t<13.5){                           // 戸が閉まる
+    if(H.phase<5){H.phase=5;elev.doorGoal=0;elev.hold=0}
+    elev.red.intensity*=0.9;setCarLight(Math.random()<0.15?0.1:0.6);
+  }else if(t<20.0){                           // 何事もなかったように上がる
+    if(H.phase<6){H.phase=6;elev.red.intensity=0;elev.dir=1;H.flick=false}
+    const k=(t-13.5)/6.5;moveCar(B18+(to-B18)*smooth(k));setCarLight(k<0.5&&Math.random()<0.1?0.3:1);applyShake(0.003);
+  }else{
+    moveCar(to);applyShake(0);setCarLight(1);
+    elev.horror=null;elev.moving=false;elev.floor=H.f;elev.rider=false;lampsOff();chime(0.94);elevOpen();
+  }
+}
 function stepElevator(dt){
   if(!elev.car)return;
   // 戸
@@ -732,23 +827,37 @@ function stepElevator(dt){
   const k=smooth(elev.door);
   for(const d of elev.carDoors)d.node.position.x=d.x0+d.dx*k;
   for(const f of [1,2])for(const d of elev.hallDoors[f])d.node.position.x=d.x0+d.dx*(!elev.moving&&elev.floor===f-1?k:0);
-  // 呼ばれた階へ
+  // 呼ばれた階へ (動き出す時に中にいた人は一緒に動く。外にいる人は動かない)
   if(!elev.moving&&elev.queue.length&&elev.door===0&&elev.doorGoal===0){
     const f=elev.queue.shift();
-    if(f===elev.floor){elevOpen();lamp('call'+(f+1),false);lamp('car'+(f+1),false)}
-    else{elev.moving=true;elev.from=elev.carY;elev.to=ELEV_FLOORS[f];elev.tf=f;elev.t=0;elev.dir=Math.sign(elev.to-elev.from)}
+    elev.rider=inCarNow();
+    if(elev.curse&&elev.rider){elev.curse=false;elev.queue.length=0;startHorror(f)}
+    else if(f===elev.floor){elev.curse=false;elevOpen();lampsOff()}
+    else{elev.curse=false;elev.moving=true;elev.from=elev.carY;elev.to=ELEV_FLOORS[f];elev.tf=f;elev.t=0;elev.dir=Math.sign(elev.to-elev.from)}
   }
-  if(elev.moving){
+  if(elev.horror)stepHorror(dt);
+  else if(elev.moving){
     elev.t=Math.min(1,elev.t+dt/4.5);
-    const y=elev.from+(elev.to-elev.from)*smooth(elev.t),dy=y-elev.carY;
-    elev.carY=y;elev.car.position.y=y;
-    // 中に乗っていたら一緒に動く
-    const p=camera.position;
-    if(p.x>8.45&&p.x<9.95&&p.z>-8.6&&p.z<-7.0&&p.y>y-dy-0.3&&p.y<y-dy+2.5){p.y+=dy;controls.target.y+=dy;fly=null}
-    if(elev.t>=1){elev.moving=false;elev.floor=elev.tf;lamp('call'+(elev.tf+1),false);lamp('car'+(elev.tf+1),false);chime();elevOpen()}
+    moveCar(elev.from+(elev.to-elev.from)*smooth(elev.t));
+    if(elev.t>=1){elev.moving=false;elev.floor=elev.tf;elev.rider=false;lamp('call'+(elev.tf+1),false);lamp('car'+(elev.tf+1),false);chime();elevOpen()}
   }
-  if(elev.light){elev.light.intensity=mode==='horror'?(Math.random()<0.06?0.1:0.7):1.4}
+  if(!elev.horror){if(mode==='horror')setCarLight(Math.random()<0.06?0.1:0.5);else setCarLight(1)}
   setIndicators();
+  updateFloorTag();
+}
+// ---- 今いる階の表示 (画面の上)
+let floorTagText='';
+function updateFloorTag(){
+  const p=camera.position;let t='';
+  if(inCarNow()){const d=elev.moving?dispOf(elev.carY):String(elev.floor+1);t='エレベーター '+(d.startsWith('B')?'B'+(+d.slice(1)):d+'階')+(elev.moving?(elev.dir>0?' ▲':elev.dir<0?' ▼':''):'')}
+  else if(insideNow){
+    const lx=p.x-ST.ox,ly=-p.z-ST.oy;
+    const c=floorsAt(p.x,p.z).filter(c=>p.y-c>=0.3&&p.y-c<=2.3);
+    const f=c.length?Math.max(...c):(p.y<3.2?0:3.2);
+    if(lx>=0&&lx<=ST.W&&ly<=0&&ly>=-ST.L&&f>0.05&&f<3.15)t=Math.abs(f-ST.nr)<0.05?'踊り場（1階と2階の間）':'階段（1階⇔2階）';
+    else t=f>=3.1?'2階':'1階';
+  }
+  if(t!==floorTagText){floorTagText=t;const el=$('floorTag');el.textContent=t;el.hidden=!t}
 }
 
 // ---- 読み込み
@@ -1116,7 +1225,7 @@ function joyMove(e){if(e.pointerId!==joy.id)return;let dx=e.clientX-joy.ox,dy=e.
 jel.addEventListener('pointermove',joyMove);
 for(const t of ['pointerup','pointercancel','lostpointercapture'])jel.addEventListener(t,e=>{if(e.pointerId===joy.id)joyReset()});
 addEventListener('blur',joyReset);
-if(location.search.includes('debug'))window.__v={scene,lamps,fx,MODES,camera,controls,elev,elevPress,floorsAt,keys,setView,groups,stepWalk,stepElevator};
+if(location.search.includes('debug'))window.__v={scene,lamps,fx,MODES,camera,controls,elev,elevPress,floorsAt,keys,updateFloorTag,setView,groups,stepWalk,stepElevator};
 let lastT=performance.now();
 renderer.setAnimationLoop(()=>{const now=performance.now(),dt=Math.min(0.1,(now-lastT)/1000);lastT=now;stepFly();stepWalk();stepWalkRoute(dt);stepMoodFx(dt);stepDoors(dt);stepElevator(dt);
   if(photo&&!pen&&strokes.length&&camSig()!==camKey){strokes=[];redrawInk()}
